@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # Builds the spike without CMake/ECM. The product must use CMake; this only keeps the spike self-contained.
-# The result goes to $1/kwin/effects/plugins, ready for PLUGINS=$1 ./run-nested.sh ...
+# The result goes to $1/kwin/effects/plugins, ready for PLUGINS=$1 tests/nested/run-nested.sh ...
 set -euo pipefail
 out="$(mkdir -p "${1:?output dir}/kwin/effects/plugins" && cd "$1" && pwd)"
 cd "$(dirname "$0")"

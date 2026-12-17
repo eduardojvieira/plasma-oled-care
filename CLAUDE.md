@@ -27,7 +27,7 @@ ctest --test-dir build --output-on-failure
 Pruebas de concepto, funcionan sin CMake:
 
 ```bash
-cd spikes && SCALE=1.5 EFFECT=effect-js ./run-nested.sh python3 check-js.py
+cd tests/nested && SCALE=1.5 EFFECT=../../spikes/effect-js ./run-nested.sh python3 check-js.py
 ```
 
 `run-nested.sh` acepta `SCALE`, `WIDTH`, `HEIGHT`, `OUTPUTS`, `EFFECT`, `PLUGINS` y `KWIN_LOG`.
