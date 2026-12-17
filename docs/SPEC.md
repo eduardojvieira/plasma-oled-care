@@ -326,7 +326,7 @@ Detección completa, guardia estática (RF4), ritmo, pausa, API D-Bus, `oledcare
 - [x] Tras `kill -9` al daemon, el `ExecStopPost` de la unidad instalada deja la pantalla normal, y `systemd-analyze verify` acepta la unidad.
 - [ ] systemd ejecuta ese `ExecStopPost` y relanza el daemon en una sesión real.
 - [x] Reiniciar KWin reaplica el estado, sin reiniciar el daemon.
-- [x] El daemon despierta 3 veces en 10 min con el intervalo por defecto (RN2).
+- [x] El daemon despierta una vez por paso: 3 o 4 veces en 10 min con el intervalo por defecto (RN2).
 - [x] El daemon responde mientras el puntero se mueve, y una pausa con hora termina a tiempo aunque el reloj monótono se detenga, como en una suspensión.
 - [x] Sin aceleración gráfica, el daemon detecta que KWin no carga el efecto y lo publica en la API D-Bus y en `oledcarectl`, distinto de "no instalado" y de "no activado".
 
