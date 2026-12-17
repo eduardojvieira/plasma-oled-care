@@ -13,7 +13,7 @@ import time
 import harness
 from fake_input import FakeInput
 from harness import check, configure, gray
-from plasma import AWAY, Plasma, band, column, device, push_edge, run_script_on, slow_animations
+from plasma import AWAY, Plasma, band, column, device, displaced, push_edge, run_script_on, slow_animations
 from screenshot import Shot
 
 harness.sandbox()
@@ -132,7 +132,7 @@ with Plasma() as plasma, harness.AppWindow("window", height=150) as window:
             check(f"{who}dodgewindows: rows of panel under the window", rows, 0)
             check(f"{who}dodgewindows: nothing animated while it is hidden", active, False)
             no_flash(f"{who}dodgewindows, {turn} time in", away, limit)
-            check(f"{who}dodgewindows: back as it was, dimmed and shifted", lambda: band(Shot()) == reference, True)
+            check(f"{who}dodgewindows: back as it was, dimmed and shifted", lambda: displaced(reference, band(Shot())), 0)
             check(f"{who}dodgewindows: and active", active, bool(outputs))
         over()
         check(f"{who}dodgewindows: hidden again", rows, 0)
@@ -145,7 +145,7 @@ with Plasma() as plasma, harness.AppWindow("window", height=150) as window:
 
     # Without the effect of KWin that slides it out, nothing tells when the panel is gone.
     # Once it is still: unloaded halfway, slidingpopups would leave its own blur role behind.
-    check("the panel is back in its place", lambda: band(Shot()) == reference, True)
+    check("the panel is back in its place", lambda: displaced(reference, band(Shot())), 0)
     harness.kwin("/Effects", "org.kde.kwin.Effects", "unloadEffect", "s", "slidingpopups")
     over()
     check("without slidingpopups: the panel hides too", rows, 0)
@@ -154,5 +154,5 @@ with Plasma() as plasma, harness.AppWindow("window", height=150) as window:
         check("without slidingpopups: the blur role is not left behind",
               lambda: harness.kwin("/Effects", "org.kde.kwin.Effects", "debug", "ss", COUNTER, "forced-blur")[0], "0")
     away()
-    check("without slidingpopups: and comes back dimmed and shifted", lambda: band(Shot()) == reference, True)
+    check("without slidingpopups: and comes back dimmed and shifted", lambda: displaced(reference, band(Shot())), 0)
 harness.finish()

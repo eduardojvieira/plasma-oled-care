@@ -65,5 +65,5 @@ with Plasma(color="#808080") as plasma:
             check(f"{name}: rows around it, with the shadow, that differ by more than 4 levels",
                   lambda: displaced(still, band(Shot()), x, y, levels=4), 0)
         configure(EFFECT, Outputs="")
-        check(f"{name}: with Outputs empty it is as before", lambda: band(Shot()) == still, True)
+        check(f"{name}: with Outputs empty it is as before", lambda: displaced(still, band(Shot())), 0)
 harness.finish()

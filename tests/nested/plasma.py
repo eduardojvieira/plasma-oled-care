@@ -96,10 +96,11 @@ def band(shot, right=BLANK):
     return [shot.row(y, 0, device(right)) for y in range(device(HEIGHT - 90), shot.height)]
 
 
-def displaced(before, after, x, y, levels=0, share=0.0, rows=None):
+def displaced(before, after, x=0, y=0, levels=1, share=0.0, rows=None):
     """How many rows of after are not those of before moved x and y pixels: 0 means the same picture, as sharp.
 
-    A row counts when more than that share of its pixels differs by more than those levels. rows limits it to some of before.
+    A row counts when more than that share of it differs by more than those levels. rows limits it to some of before.
+    One level is only rounding: in a corner of the panel, the same pixel can be 201 in one run and 202 in the next.
     """
     left, right = (0, -x * 4 or None) if x >= 0 else (-x * 4, None)
     moved = slice(x * 4, None) if x >= 0 else slice(None, x * 4)
@@ -107,8 +108,7 @@ def displaced(before, after, x, y, levels=0, share=0.0, rows=None):
     for row in range(y, len(after)):
         old, new = before[row - y][left:right], after[row][moved]
         if (rows is None or row - y in rows) and old != new:
-            # One channel is enough: what is compared here is gray, or is expected to be identical.
-            wrong += sum(abs(a - b) > levels for a, b in zip(old[::4], new[::4])) > share * len(old) / 4 or levels == 0
+            wrong += sum(abs(a - b) > levels for a, b in zip(old, new)) > share * len(old)
     return wrong
 
 

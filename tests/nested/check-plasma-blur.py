@@ -68,10 +68,10 @@ with Plasma(opacity="translucent") as plasma:
         configure(EFFECT, Outputs="Virtual-0")
         is_blurred(f"{name}, shifted", hold=1)
         # KWin rounds the edges of the blur to logical pixels. And past the end of the screen it finds black, which
-        # changes the blur of a docked panel a little. Without blur, about 40 rows differ, by 20 levels.
+        # changes the blur of a docked panel by up to 7 levels. Without blur, all its rows differ, by 20.
         rounded = 0 if harness.scale().is_integer() else 2
         check(f"{name}, shifted: rows that are not the panel and its blur, moved by (4, 4)",
-              lambda: displaced(still, band(Shot()), 4, 4, levels=5, share=0.1), lambda got: got <= rounded,
+              lambda: displaced(still, band(Shot()), 4, 4, levels=10, share=0.1), lambda got: got <= rounded,
               describe=f"{rounded} at most")
         configure(EFFECT, PanelDim=0.6)
         is_blurred(f"{name}, dimmed and shifted", hold=1)
