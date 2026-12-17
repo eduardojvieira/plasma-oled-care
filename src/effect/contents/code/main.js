@@ -282,7 +282,9 @@ function refresh() {
         }
         const name = window.screen.name;
         const listed = config.outputs.includes(name);
-        const released = listed && (config.prioritizeFullScreen ? covered.size > 0 : covered.has(name));
+        // KWin does not paint a window of another activity even if it is animated, so a fade would never end there.
+        const released = !window.onCurrentActivity
+            || (listed && (config.prioritizeFullScreen ? covered.size > 0 : covered.has(name)));
         const shown = isShown(window) && !released;
         const appears = shown && !state.shown;
         state.shown = shown;
@@ -372,6 +374,7 @@ effect.animationEnded.connect(window => {
 effects.windowActivated.connect(refresh);
 effects.stackingOrderChanged.connect(refresh);
 effects.desktopChanged.connect(refresh);
+effects.currentActivityChanged.connect(refresh);
 effects.showingDesktopChanged.connect(refresh);
 effects.virtualScreenGeometryChanged.connect(refresh);
 effects.screenAdded.connect(refresh);

@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+"""A window of another activity is not on the screen. Switching changes that without changing the active window."""
+import harness
+from fake_input import FakeInput
+from harness import check, configure, gray
+from screenshot import Shot
+
+harness.sandbox()
+harness.require_tools("kwriteconfig6")
+harness.require_opengl()
+EFFECT = harness.effect_id()
+DIMMED = gray(0.5)
+
+
+def activities(method, signature="", *args):
+    reply = harness.call("org.kde.ActivityManager", "/ActivityManager/Activities", "org.kde.ActivityManager.Activities",
+                         method, signature, *args)
+    return reply[0] if reply else None
+
+
+def script(title, code):
+    harness.run_script(f"for (const w of workspace.windowList()) if (w.caption === '{title}') {{ {code} }}")
+
+
+def colors():
+    """Of the window that is everywhere and of the one that is only in the first activity."""
+    shot = Shot()
+    return shot.rgb(100, 100)[0], shot.rgb(700, 100)[0]
+
+
+def active():
+    return harness.is_active(EFFECT)
+
+
+try:
+    harness.call("org.freedesktop.DBus", "/", "org.freedesktop.DBus", "StartServiceByName", "su", "org.kde.ActivityManager", 0)
+except harness.GLib.Error as error:
+    harness.skip(f"the activity manager does not start: {error.message}")
+pointer = FakeInput()
+pointer.move(640, 600)
+first = activities("CurrentActivity")
+second = activities("AddActivity", "s", "second")
+configure(EFFECT, Outputs="Virtual-0", TargetMode="true")
+with harness.AppWindow("here"), harness.AppWindow("everywhere"):
+    check("both windows are open", lambda: min(colors()) >= 0 and Shot().rgb(640, 400)[0] == 255, True, timeout=20)
+    script("here", f"w.frameGeometry = {{x: 600, y: 50, width: 300, height: 200}}; w.activities = ['{first}'];")
+    script("everywhere", "w.frameGeometry = {x: 50, y: 50, width: 300, height: 200}; w.activities = []; workspace.activeWindow = w;")
+    check("the one without focus is dimmed", colors, (255, DIMMED))
+    check("and the effect is active", active, True)
+    for turn in ("first", "second"):
+        activities("SetCurrentActivity", "s", second)
+        check(f"{turn} switch: that window is not in this activity", colors, (255, 0), hold=1)
+        check(f"{turn} switch: nothing is animated", active, False)
+        activities("SetCurrentActivity", "s", first)
+        check(f"{turn} switch back: it is dimmed again", colors, (255, DIMMED))
+        check(f"{turn} switch back: and active", active, True)
+harness.finish()
