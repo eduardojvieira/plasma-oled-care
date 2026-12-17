@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Required: without this schema effect.readConfig() always returns its default argument. -->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="">
+    <entry name="PanelDim" type="Double"><default>1.0</default></entry>
+    <entry name="ShiftX" type="Int"><default>0</default></entry>
+    <entry name="ShiftY" type="Int"><default>0</default></entry>
+  </group>
+</kcfg>
