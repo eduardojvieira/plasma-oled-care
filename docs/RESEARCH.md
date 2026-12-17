@@ -99,6 +99,40 @@ Revisadas en la fuente de KWin 6.8.4. `isVisible()` depende de si la ventana est
 | Mostrar el escritorio | `effects.showingDesktopChanged` solo llega si es animado; si no, siempre llega `windowActivated` | Cubierto |
 | Mover una ventana a otra actividad | Ninguna llega a un script | **Límite conocido**: la animación sigue viva, sin verse, hasta el siguiente cambio que escuche el efecto. Leído, no medido |
 
+### Medido en la fase 2
+
+**Inactividad e inhibidores**
+
+| Pregunta | Resultado | Consecuencia |
+|---|---|---|
+| ¿Respeta `get_idle_notification` todos los inhibidores? | No: solo los de Wayland. Con un PolicyAgent simulado que anunciaba uno de tipo `idle`, la notificación saltó igual | El daemon consulta también `ActiveInhibitions` de PowerDevil |
+| ¿Avisa KWin si aparece un inhibidor cuando la notificación ya ha saltado? | No. `IdleDetector::setInhibited(true)` solo para el temporizador (leído en la fuente, y confirmado al quitar el sondeo: la pantalla no vuelve) | El daemon pregunta con una notificación nueva de 0 ms: si nada la inhibe, salta en el acto |
+| ¿Avisa una notificación inhibida de que hay actividad? | No: mientras hay un inhibidor, `activity()` no hace nada. Leído | Quien detecta la entrada es siempre `get_input_idle_notification` |
+| ¿Qué tipo tiene `ActiveInhibitions`? | `a(ssssu)`: qué, quién, por qué, modo y marcas. Comprobado también en el PowerDevil real, en solo lectura | Se lee el primer campo, que puede ser `sleep:idle` |
+| ¿Cuánto tarda en volver la pantalla? | Medianas de 7 intentos en el KWin anidado: 129 ms con el puntero, 133 ms con una tecla, también con `kwinrc` en un disco real (btrfs, NVMe). 100 ms son del fundido | RF4 se cumple, con margen |
+| ¿Ve el efecto las teclas? | No. `mouseChanged` también llega con botones y con modificadores como Mayús, pero no con las demás teclas. Leído, y confirmado con `keyboard_key` | Con el teclado restaura el daemon |
+
+**Daemon**
+
+| Pregunta | Resultado | Consecuencia |
+|---|---|---|
+| ¿Cuántas veces despierta en 10 min? (RN2) | 3 en 600 s, uno por cada paso del desplazamiento, con 0.00 s de CPU. El hilo de D-Bus de Qt despierta a la vez otras 3 | RN2 se cumple |
+| ¿Y con toda la pantalla atenuada por la guardia? | 123 en 600 s: dos por cada pregunta a KWin, cada 10 s, más los 3 pasos; 0.01 s de CPU | Excepción escrita en RN2. Solo ocurre sin nadie delante y sin inhibidores |
+| ¿Se pierde un cambio escrito mientras el efecto no está cargado? | No. `reconfigureEffect` no hace nada entonces, pero el efecto relee `kwinrc` al cargarse. Leído, y comprobado al cargarlo después de un cambio | El daemon no tiene que repetir nada |
+| ¿Qué pasa con la conexión Wayland cuando KWin muere? | Se corta, y Qt cerraría el programa. Además, `kwin_wayland_wrapper` mantiene abierto el socket: se puede conectar, pero nadie contesta hasta que KWin arranca | Conexión propia que nunca espera una respuesta: la espera lo dejaría bloqueado hasta entonces |
+| ¿Funciona con las restricciones de la unidad? | Sí: el daemon y `oledcarectl reset` corren con el mismo filtro de llamadas al sistema, solo sockets `AF_UNIX` y sin memoria ejecutable. Emulado con `libseccomp`, no con systemd | La unidad no usa *namespaces*, que algunas distribuciones no permiten |
+
+**Detección**
+
+Se contrastó con los 143 283 EDID digitales de [linuxhw/EDID](https://github.com/linuxhw/EDID):
+
+- 201 declaran OLED y 188 LCD en el bloque *Display Parameters* (0x21) de DisplayID 2.x, byte 27, bits 4 a 6. Ninguno usa el bloque equivalente de DisplayID 1.x, así que no se lee.
+- Casi todos los que lo declaran son paneles de portátil. Ningún monitor OLED con "OLED" en el nombre lo declara, ni tampoco 85 de los 107 paneles `ATNA*` de Samsung: la base de modelos es imprescindible.
+- LG usa `LG TV SSCR2` en televisores OLED y LCD, por lo que no está en la base.
+- El panel de la máquina de desarrollo se detecta como "probable" leyendo su `/sys` real.
+
+**Sin comprobar**: la lectura de `panel_type`. Ningún conector de la máquina de desarrollo tiene esa propiedad; el nombre y los valores salen de la fuente del kernel.
+
 ## 3. Qué hace ASUS
 
 **Portátiles (MyASUS)**, según [ASUS](https://www.asus.com/us/content/3-biggest-oled-display-concerns-and-how-asus-resolves-them/) y su [blog](https://www.asus.com/us/blog/3-things-to-know-before-buying-an-oled-laptop/):
@@ -140,7 +174,7 @@ El código de `kwin-effects-oled-paneldim` se leyó antes de la fase 1. Usa la m
 ## 6. Señales para detectar OLED
 
 - El kernel define la propiedad de conector `panel_type` con valores `unknown`, `OLED` y `LCD` ([drm_mode.h](https://raw.githubusercontent.com/torvalds/linux/master/include/uapi/drm/drm_mode.h)). Los [parches](https://ratatoskr.run/dri-devel/2026/05/17029003/t) que se encontraron la rellenan en amdgpu y, si falta el dato, desde DisplayID. Sin verificar: versión del kernel en que apareció y si otros drivers la ofrecen.
-- DisplayID 2.x tiene un campo de tecnología; `edid-decode` reconoce "Organic LED".
+- DisplayID 2.x tiene un campo de tecnología; `edid-decode` reconoce "Organic LED". Su posición está comprobada en la sección 2.
 
 ## 7. Pendiente de comprobar en hardware real
 
@@ -149,3 +183,5 @@ El código de `kwin-effects-oled-paneldim` se leyó antes de la fase 1. Usa la m
 3. Coste del muestreo en GPU integrada a 4K.
 4. Comportamiento con HDR activo.
 5. Funcionamiento del núcleo en Plasma 6.6 y 6.7.
+6. `panel_type` en un equipo con amdgpu y un kernel que lo ofrezca.
+7. Que tocar una pantalla táctil termina la guardia. KWin lo cuenta como actividad (leído); el banco no simula toques.

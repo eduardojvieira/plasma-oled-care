@@ -44,6 +44,12 @@ cd tests/nested && SCALE=1.5 EFFECT=../../src/effect ./run-nested.sh ./check-pan
 - Con `PLASMA=1` la caja no tiene red, ni bus del sistema, ni `kded6`, ni `kdeconnectd`. **No lo relajes**: `kdeconnectd` llega a la red local y `kded6` toca el hardware.
 - Las pruebas con `plasmashell` comparan con un control (`Outputs` vacío), para distinguir un fallo nuestro de uno de Plasma.
 - Una captura compone la escena y oculta que falte un repintado. Lo que deba llegar solo a la pantalla se comprueba en `check-idle.py`, que cuenta fotogramas.
+- `daemon.py` arranca en la caja el `oledcared` y el `oledcarectl` de `OLEDCARE_BIN`, que ctest define. `PolicyAgent` hace de PowerDevil e `Inhibitor`, de `wayland_client.py`, es una ventana con inhibidor. **Nunca los ejecutes fuera de la caja**: escribirían en el `kwinrc` real.
+- Las salidas `Virtual-N` no existen en `/sys`: `connect_monitor()` les da un EDID de `tests/unit/edid/` mediante `OLEDCARE_SYSFS_DRM`.
+- `NO_GPU=1` oculta la GPU y no fuerza las animaciones: KWin no carga el efecto.
+- `daemon-latency` mide tiempos y corre en serie. La medición larga de RN2: `OLEDCARE_SECONDS=600 OLEDCARE_INTERVAL=180 ./run-nested.sh ./check-daemon-wakeups.py`.
+- Las pruebas no usan el systemd de la sesión: ejecutan a mano lo que dice la unidad instalada.
+- Los EDID de prueba no llevan números de serie reales: cámbialos y recalcula las sumas (`tests/unit/edid/README.md`).
 - `check-idle.py` necesita las cabeceras de KWin para compilar el contador; sin ellas se omite.
 - La CI (`.github/workflows/ci.yml`) no tiene GPU: KWin usa llvmpipe y las pruebas corren igual.
 
@@ -70,6 +76,11 @@ Comprobado en KWin 6.8.4. Los detalles están en RESEARCH.md.
 - Los plugins C++ solo cargan en la versión exacta de KWin con la que se compilaron.
 - `BackendOutput::deviceOffset` no sirve para pixel shift: es para duplicar pantallas y no está en el protocolo Wayland.
 - `KIdleTime` no permite ignorar inhibidores. Usa `ext_idle_notifier_v1` v2 directamente.
+- `get_idle_notification` solo conoce los inhibidores de Wayland; los de D-Bus están en `ActiveInhibitions` de PowerDevil. Y si ya ha saltado, no avisa cuando aparece uno: hay que crear otra.
+- `reconfigureEffect` no hace nada si el efecto no está cargado, pero este lee `kwinrc` al cargarse. KWin no avisa de que se ha cargado.
+- `isEffectSupported` también da `false` si el efecto no está instalado: mira antes `listOfEffects`.
+- `mouseChanged` llega con el puntero, los botones y los modificadores. Las demás teclas y los toques no llegan a ningún script.
+- Al reiniciarse KWin, su socket sigue abierto: nunca esperes una respuesta de Wayland en el daemon (`wl_display_roundtrip`).
 - El entorno se aísla **antes** de `dbus-run-session`; si no, los servicios activados se conectan a la sesión real.
 - Sin `/dev/dri/renderD*`, el backend virtual compone con llvmpipe y **no carga el efecto JS** salvo con `KWIN_EFFECTS_FORCE_ANIMATIONS=1`. Tampoco carga `blur`, salvo que se pida con `loadEffect`.
 - Con GPU, el backend virtual no admite `KWIN_COMPOSE=Q`: anuncia que sale y se queda colgado. Para simular una máquina sin GPU, oculta `/dev/dri` con `bwrap --dev-bind / / --tmpfs /dev/dri`.
@@ -81,5 +92,6 @@ Comprobado en KWin 6.8.4. Los detalles están en RESEARCH.md.
 - Estilo de KDE Frameworks (`clang-format` de ECM). Cabeceras SPDX con `GPL-2.0-or-later`.
 - La lógica va en el daemon. El efecto JS solo aplica parámetros y reacciona a ratón, foco y pantalla completa.
 - Nada específico de un fabricante en el código: va en `data/panels.json`.
+- Los textos para el usuario van con `i18n()`. Al cambiarlos, actualiza `po/es` como explica `Messages.sh`. Los registros del daemon, solo en inglés.
 - Cada requisito (RF/RN) tiene una prueba. Si algo solo se puede comprobar en hardware real, dilo en lugar de darlo por hecho.
 - Si la realidad contradice el spec, actualiza el spec en el mismo cambio.

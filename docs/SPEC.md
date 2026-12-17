@@ -95,9 +95,8 @@ El burn-in no se repara por software. Se retrasa de tres formas, y todo el produ
 
 - El efecto JS **no tiene temporizadores ni D-Bus**. Todo ritmo externo le llega con `org.kde.kwin.Effects.reconfigureEffect("oledcare")`, que emite `effect.configChanged`.
 - El daemon es el único que escribe `kwinrc [Effect-oledcare]`. La política del usuario vive en `plasmaoledcarerc`.
-- Tras cada escritura, el daemon espera la respuesta de KWin antes de escribir otra vez. KWin lee el archivo algo después de recibir la llamada, y podría saltarse un estado intermedio.
-- KWin solo relee `kwinrc` si el efecto está cargado. Cuando el daemon ve que se acaba de cargar, repite la llamada.
-- Los tics no escriben en disco ni esperan respuesta.
+- El efecto lee `kwinrc` al cargarse y con cada `reconfigureEffect`. Si no está cargado, la llamada no hace nada.
+- Los tics no escriben en disco. El daemon nunca espera respuesta: lo despertaría otra vez.
 - El paso del desplazamiento se calcula en el efecto con `Date.now()` e intervalo, así un tic no escribe en disco.
 - El esquema `contents/config/main.xml` es obligatorio. Sin él, `readConfig` devuelve siempre el valor por defecto.
 - Antes de descargar el efecto hay que ejecutar `oledcarectl reset`, que vacía el grupo y llama a `reconfigureEffect`. Un efecto scripted no puede limpiar al salir: si se descarga con el panel desplazado, deja puesto `WindowForceBlurRole`. No se nota, y desaparece al volver a cargarlo, al ocultarse el panel o al cambiar de escritorio.
@@ -318,10 +317,24 @@ Comprobado el 2026-12-17 en KWin anidado, con la GPU y sin ella (llvmpipe). Cada
 
 Detección completa, guardia estática (RF4), ritmo, pausa, API D-Bus, `oledcarectl` y unidad systemd.
 
-- [ ] Pruebas unitarias de detección con EDID reales: OLED declarado, OLED sin declarar (`ATNA60YV02`), LCD y EDID corrupto.
-- [ ] La guardia salta con un inhibidor activo y se restaura con la entrada.
-- [ ] `kill -9` al daemon deja la pantalla normal; reiniciar KWin reaplica el estado.
-- [ ] Sin aceleración gráfica, el daemon detecta que KWin no carga el efecto y lo publica en la API D-Bus y en `oledcarectl`.
+- [x] Pruebas unitarias de detección con EDID reales: OLED declarado, OLED sin declarar (`ATNA60YV02`), LCD y EDID corrupto. También con ASan y UBSan.
+- [x] La guardia salta con un inhibidor activo y se restaura con la entrada, ratón o teclado, en menos de 200 ms.
+- [x] Con inhibidor, de Wayland o de D-Bus, solo se atenúan los paneles; la pantalla se ajusta si aparece o desaparece durante la guardia.
+- [x] 0 fotogramas en reposo durante la guardia. Con un panel real oculto, ni reaparece ni conserva animaciones.
+- [x] Tras `kill -9` al daemon, el `ExecStopPost` de la unidad instalada deja la pantalla normal, y `systemd-analyze verify` acepta la unidad.
+- [ ] systemd ejecuta ese `ExecStopPost` y relanza el daemon en una sesión real.
+- [x] Reiniciar KWin reaplica el estado, sin reiniciar el daemon.
+- [x] El daemon despierta 3 veces en 10 min con el intervalo por defecto (RN2).
+- [x] Sin aceleración gráfica, el daemon detecta que KWin no carga el efecto y lo publica en la API D-Bus y en `oledcarectl`, distinto de "no instalado" y de "no activado".
+
+Comprobado el 2026-12-17 en KWin anidado, con la GPU y sin ella (llvmpipe). Cada prueba se ha visto fallar rompiendo la pieza a propósito.
+
+**Sin marcar**: las pruebas no usan el systemd de la sesión, sino que ejecutan a mano lo que dice la unidad. Para comprobarlo con el daemon instalado:
+
+1. `systemctl --user kill --kill-whom=main --signal=SIGKILL oledcared`
+2. `journalctl --user -u oledcared -n 20` debe mostrar, por este orden, que el proceso murió, "The screens are back to normal." (o su traducción) y un arranque nuevo un segundo después. El panel se ve un momento a brillo completo.
+
+**Sin comprobar**, porque exige hardware: la lectura de `panel_type` y que un toque en una pantalla táctil termine la guardia.
 
 KWin no carga efectos scripted cuando compone por software (llvmpipe), y no avisa: la composición sigue activa y el efecto figura en la lista. La señal es que `org.kde.kwin.Effects.isEffectSupported("oledcare")` devuelve `false`. La prueba puede ocultar `/dev/dri` al KWin anidado y definir `KWIN_EFFECTS_FORCE_ANIMATIONS=0`.
 
