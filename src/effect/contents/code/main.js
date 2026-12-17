@@ -14,8 +14,13 @@
 
 const MAX_AMPLITUDE = 8; // The clickable area does not move with the panel.
 const SLIDE_OUT = 250; // ms. A little more than what KWin's slidingpopups takes to slide a panel out.
+const GUARD_FADE = 100; // ms, at most: any input has to restore the screen in less than 200 ms in all.
+
+const Stage = { Active: 0, Guard: 1, Paused: 2 };
 
 let config = {};
+let guarding = false; // Whether the static guard is dimming the screen. It may be over with the stage still at Guard.
+let guardChanges = false; // Only while setGuarding() runs.
 // window -> {
 //     shown: whether it was on the screen the last time that refresh() looked,
 //     hovered,
@@ -31,8 +36,12 @@ function clamp(value, low, high) {
 }
 
 function load() {
+    const previous = config.stage;
+    const stage = effect.readConfig("Stage", Stage.Active);
+    const outputs = effect.readConfig("Outputs", "").split(",").map(name => name.trim()).filter(Boolean);
     config = {
-        outputs: effect.readConfig("Outputs", "").split(",").map(name => name.trim()).filter(Boolean),
+        stage: stage,
+        outputs: stage === Stage.Paused ? [] : outputs,
         panelDim: clamp(effect.readConfig("PanelDim", 0.6), 0, 1),
         hoverRestore: effect.readConfig("HoverRestore", true),
         hoverLeaveDelay: Math.max(0, effect.readConfig("HoverLeaveDelayMs", 1500)),
@@ -44,8 +53,20 @@ function load() {
         targetMode: effect.readConfig("TargetMode", false),
         targetDim: clamp(effect.readConfig("TargetDim", 0.5), 0, 1),
         prioritizeFullScreen: effect.readConfig("PrioritizeFullScreen", false),
+        guardPanelDim: clamp(effect.readConfig("GuardPanelDim", 0.2), 0, 1),
+        guardScreenDim: clamp(effect.readConfig("GuardScreenDim", 0.7), 0, 1),
     };
+    // Only a step that this effect has seen starts the guard. The stage may still be Guard after the pointer ended it,
+    // when something else makes KWin read the configuration, or since before a crash when the effect is loaded.
+    const starts = stage === Stage.Guard && previous !== undefined && previous !== Stage.Guard;
+    setGuarding(starts || (guarding && stage === Stage.Guard));
+}
+
+function setGuarding(on) {
+    guardChanges = guarding !== on;
+    guarding = on;
     refresh();
+    guardChanges = false;
 }
 
 // ---- What each window should look like ----
@@ -169,7 +190,7 @@ function dim(window, state, factor, delay, atOnce) {
     if (factor !== 1) {
         const id = set({
             window: window,
-            duration: config.fade,
+            duration: guarding || guardChanges ? Math.min(config.fade, GUARD_FADE) : config.fade,
             delay: delay,
             keepAlive: false,
             animations: [{ type: Effect.Brightness, to: factor }],
@@ -267,7 +288,11 @@ function updateHover(window, state, pos, appears) {
     const hovered = config.hoverRestore && contains(window, pos);
     const left = state.hovered && !hovered;
     state.hovered = hovered;
-    dim(window, state, hovered ? 1 : config.panelDim, left && config.hoverRestore ? config.hoverLeaveDelay : 0, appears);
+    let factor = hovered ? 1 : config.panelDim;
+    if (guarding) {
+        factor = Math.min(factor, config.guardPanelDim, config.guardScreenDim);
+    }
+    dim(window, state, factor, left && config.hoverRestore ? config.hoverLeaveDelay : 0, appears);
 }
 
 function refresh() {
@@ -288,8 +313,8 @@ function refresh() {
         const shown = isShown(window) && !released;
         const appears = shown && !state.shown;
         state.shown = shown;
-        if (released) {
-            release(window, state);
+        if (released || (!shown && !window.dock)) {
+            release(window, state); // Not with a fade, because KWin would go on drawing a hidden window until its end.
         } else if (window.dock && !shown) {
             state.hovered = false;
             if (state.dim || state.shift) {
@@ -303,9 +328,10 @@ function refresh() {
         } else {
             endLeaving(window, state);
             state.hovered = false;
-            const unfocused = config.targetMode && listed && shown && window.normalWindow
+            const unfocused = config.targetMode && listed && window.normalWindow
                 && !window.fullScreen && !belongsToActiveWindow(window);
-            dim(window, state, unfocused ? config.targetDim : 1, 0, appears);
+            const factor = unfocused ? config.targetDim : 1;
+            dim(window, state, guarding && listed ? Math.min(factor, config.guardScreenDim) : factor, 0, appears);
             shift(window, state, 0, 0);
         }
     }
@@ -314,9 +340,6 @@ function refresh() {
 // ---- Events ----
 
 function manage(window, isNew) {
-    if (!window.dock && !window.normalWindow) {
-        return; // Menus, tooltips, notifications and the desktop.
-    }
     managed.set(window, {
         shown: !isNew && isShown(window),
         hovered: false,
@@ -326,8 +349,12 @@ function manage(window, isNew) {
         // A script cannot clean up when it is unloaded: this may be left from the last time.
         forcesBlur: !isNew && window.dock && Boolean(window.data(Effect.WindowForceBlurRole)),
     });
-    window.windowFrameGeometryChanged.connect(refresh);
-    window.windowFullScreenChanged.connect(refresh);
+    // The rest, which are menus, notifications, the desktop and so on, only matter during the guard. The icon of a drag
+    // moves with the pointer.
+    if (window.dock || window.normalWindow) {
+        window.windowFrameGeometryChanged.connect(refresh);
+        window.windowFullScreenChanged.connect(refresh);
+    }
     // Together with the global signals below, everything that isShown() depends on.
     window.windowHiddenChanged.connect(refresh);
     window.windowDesktopsChanged.connect(refresh);
@@ -344,6 +371,10 @@ effects.windowClosed.connect(window => {
     refresh();
 });
 effects.mouseChanged.connect(pos => {
+    if (guarding) {
+        setGuarding(false); // Without waiting for the daemon, which looks after the keyboard.
+        return;
+    }
     for (const [window, state] of managed) {
         // refresh() looks after everything else. This runs on every movement of the pointer, so keep it short.
         if ((window.dock && state.dim) || state.hovered) {

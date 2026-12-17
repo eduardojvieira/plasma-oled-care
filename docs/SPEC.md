@@ -107,8 +107,8 @@ El burn-in no se repara por software. Se retrasa de tres formas, y todo el produ
 | `ShiftAmplitude`, `ShiftIntervalSec` | Int | 4, 180 | Píxeles de dispositivo (máximo 8) y segundos por paso |
 | `ShiftStepOverride` | Int | -1 | -1 normal; >= 0 fija el paso, para pruebas |
 | `PrioritizeFullScreen` | Bool | no | "Priorizar rendimiento en juegos" (RF5) |
-| `Stage` | Int | 0 | Fase 2. 0 activo, 1 guardia estática, 2 en pausa |
-| `GuardPanelDim`, `GuardScreenDim` | Double | 0.2, 0.7 | Fase 2. Factores de la guardia estática (RF4) |
+| `Stage` | Int | 0 | 0 activo, 1 guardia estática, 2 en pausa |
+| `GuardPanelDim`, `GuardScreenDim` | Double | 0.2, 0.7 | Factores de la guardia estática (RF4). El daemon escribe 1.0 en `GuardScreenDim` mientras haya inhibidores |
 
 El esquema del efecto solo declara las claves que ya lee. `FadeMs` es literal: no lo escala la velocidad de animación de Plasma, porque el daemon ya entrega parámetros resueltos.
 
@@ -181,11 +181,16 @@ Los valores por defecto son decisiones de diseño, no resultados medidos. Deben 
 - Usa `ext_idle_notifier_v1` versión 2, `get_input_idle_notification`, que ignora inhibidores. `KIdleTime` no ofrece esa opción.
 - Tras 5 min sin entrada: los paneles bajan a `0.2`, aunque haya inhibidores.
 - Si además no hay inhibidores activos, toda la pantalla baja a `0.7`.
-- Cualquier entrada restaura en menos de 200 ms. El efecto restaura por sí mismo al recibir `mouseChanged`, sin esperar al daemon.
+- "Toda la pantalla" es todo lo que se ve en la salida: ventanas, escritorio, menús y notificaciones. Los paneles bajan aunque el puntero esté encima. Lo que aparece durante la guardia sale ya atenuado.
+- Cualquier entrada restaura en menos de 200 ms. El efecto restaura por sí mismo al recibir `mouseChanged`, sin esperar al daemon. No ve el teclado ni la pantalla táctil: ahí restaura el daemon.
+- Para cumplir esos 200 ms, los fundidos de la guardia duran 100 ms como mucho, aunque `FadeMs` sea mayor.
+- El efecto solo entra en guardia cuando ve a `Stage` **pasar** a 1. Si la encuentra ya en 1, porque la acaba de terminar el puntero o porque se acaba de cargar, no atenúa.
+- RF5 manda: en una salida con una ventana a pantalla completa visible, la guardia no actúa.
 
 ### RF5. Pantalla completa
 
 - Con una ventana a pantalla completa visible, el efecto **cancela** todas sus animaciones en esa salida; no basta con poner el factor a 1.0.
+- Vale para todo lo que hace el efecto, también para la guardia estática (RF4).
 - "Visible" significa por encima de los paneles. Si pierde el foco, KWin la coloca debajo: el panel vuelve a verse y recupera su protección. Tampoco cuenta minimizada, en otro escritorio virtual o al mostrar el escritorio.
 - Motivo: un efecto scripted con animaciones vivas bloquea el *direct scanout*, lo que perjudica latencia y consumo.
 - Si hay otra salida OLED con panel visible, se mantiene su protección salvo que el usuario active "Priorizar rendimiento en juegos" (`PrioritizeFullScreen`): entonces una ventana a pantalla completa en cualquier salida cancela todo.

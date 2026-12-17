@@ -57,6 +57,9 @@ oledcare_add_effect_test(hover)
 oledcare_add_effect_test(outputs ENVIRONMENT OUTPUTS=2)
 oledcare_add_effect_test(target ENVIRONMENT OUTPUTS=2)
 oledcare_add_effect_test(fullscreen ENVIRONMENT OUTPUTS=2)
+oledcare_add_effect_test(guard ENVIRONMENT OUTPUTS=2)
+oledcare_add_effect_test(latency)
+set_tests_properties(nested.effect.latency PROPERTIES RUN_SERIAL TRUE)
 oledcare_add_effect_test(lifecycle)
 oledcare_add_effect_test(activities ENVIRONMENT PLASMA=1)
 if(TARGET framecounter)
@@ -67,7 +70,7 @@ endif()
 
 # The same with the panel of a real plasmashell, which can hide, float and be translucent. Skipped without plasmashell
 # or without a bwrap that works.
-foreach(name panel hiding blur idle)
+foreach(name panel hiding blur guard idle)
     foreach(scale 1 1.5)
         set(_plugins "")
         if(TARGET framecounter)

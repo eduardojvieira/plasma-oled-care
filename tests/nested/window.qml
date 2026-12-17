@@ -3,8 +3,8 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-// A white application window, with an optional white dialog.
-// Properties: title, width, height, output, state (normal, fullscreen, minimized, maximized, hidden), dialog.
+// A white application window, with an optional white dialog and tooltip.
+// Properties: title, width, height, output, state (normal, fullscreen, minimized, maximized, hidden), dialog, tooltip.
 import QtQuick
 import QtQuick.Window
 
@@ -30,6 +30,7 @@ Window {
                 hidden: Window.Hidden
             }[props.state];
             dialog.visible = props.dialog;
+            tooltip.visible = props.tooltip;
         }
     }
     Window {
@@ -38,6 +39,16 @@ Window {
         flags: Qt.Dialog
         title: main.title + " dialog"
         color: "#ffffff"
+        width: 150
+        height: 100
+    }
+    Window {
+        id: tooltip
+        transientParent: main
+        flags: Qt.ToolTip
+        color: "#ffffff"
+        x: main.x + 20
+        y: main.y + main.height + 20
         width: 150
         height: 100
     }

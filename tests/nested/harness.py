@@ -250,7 +250,7 @@ class AppWindow(RemoteClient):
     """A white application window. Its name is also its title, so that scripts can find it."""
 
     qml = "window.qml"
-    defaults = {"width": 300, "height": 200, "output": 0, "state": "normal", "dialog": False}
+    defaults = {"width": 300, "height": 200, "output": 0, "state": "normal", "dialog": False, "tooltip": False}
 
     def __init__(self, name, **props):
         super().__init__(name, title=name, **props)

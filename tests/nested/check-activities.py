@@ -57,4 +57,16 @@ with harness.AppWindow("here"), harness.AppWindow("everywhere"):
         activities("SetCurrentActivity", "s", first)
         check(f"{turn} switch back: it is dimmed again", colors, (255, DIMMED))
         check(f"{turn} switch back: and active", active, True)
+
+    # RF4: nor does the guard animate the windows of another activity.
+    script("everywhere", "w.minimized = true;")
+    configure(EFFECT, TargetMode="false")
+    check("before the guard", active, False)
+    activities("SetCurrentActivity", "s", second)
+    configure(EFFECT, Stage=1)
+    check("guard: nothing to animate in this activity", active, False, hold=1)
+    activities("SetCurrentActivity", "s", first)
+    check("guard: the window is dimmed in its own", lambda: colors()[1], gray(0.7), tolerance=2)
+    activities("SetCurrentActivity", "s", second)
+    check("guard: and released on leaving it", active, False)
 harness.finish()

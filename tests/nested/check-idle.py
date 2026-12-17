@@ -64,6 +64,12 @@ with harness.Panel("panel") as panel, harness.AppWindow("A"), harness.AppWindow(
     rest("at rest, dimmed and shifted", 10)
     rest("with a tick every second that changes no step", 10, lambda: configure(EFFECT))
 
+    configure(EFFECT, Stage=1)
+    check("the guard dims the panel", lambda: Shot().rgb(600, 780)[0], gray(0.2), tolerance=2)
+    rest("during the guard", 10)
+    rest("during the guard, with a tick every second", 10, lambda: configure(EFFECT))
+    configure(EFFECT, Stage=0)
+
     quiet()
     configure(EFFECT, ShiftStepOverride=20)
     quiet()
@@ -90,6 +96,10 @@ with harness.Panel("panel") as panel, harness.AppWindow("A"), harness.AppWindow(
     check("and its animation is over", lambda: harness.is_active(EFFECT), False)
     reaches_the_screen("dimming after the pointer left", lambda: pointer.move(900, 300), 3, seconds=2.5)
     reaches_the_screen("a new factor", lambda: configure(EFFECT, PanelDim=0.5), 3)
+    reaches_the_screen("the guard", lambda: configure(EFFECT, Stage=1), 3)
+    reaches_the_screen("the pointer that ends it", lambda: pointer.move(910, 300), 3)
+    reaches_the_screen("the guard again", lambda: (configure(EFFECT, Stage=0), configure(EFFECT, Stage=1)), 3)
+    reaches_the_screen("the daemon that ends it", lambda: configure(EFFECT, Stage=0), 3)
     reaches_the_screen("a factor of 1.0", lambda: configure(EFFECT, PanelDim=1.0), 3)
     check("and it leaves no animations", lambda: harness.is_active(EFFECT), False)
     reaches_the_screen("a shift", lambda: configure(EFFECT, ShiftEnabled="true"))

@@ -61,4 +61,10 @@ with Plasma() as plasma:
         got = at_rest()
         check(f"{name}: frames in {SECONDS} s of rest", lambda: got, lambda got: got <= control,
               describe=f"no more than the {control} of Plasma alone", hold=0, timeout=0)
+        configure(EFFECT, Stage=1)
+        check(f"{name}: the guard dims the screen", lambda: harness.is_active(EFFECT), True)
+        got = at_rest()
+        check(f"{name}: frames in {SECONDS} s of the guard", lambda: got, lambda got: got <= control,
+              describe=f"no more than the {control} of Plasma alone", hold=0, timeout=0)
+        configure(EFFECT, Stage=0)
 harness.finish()
