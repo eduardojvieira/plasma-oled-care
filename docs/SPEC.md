@@ -96,6 +96,7 @@ El burn-in no se repara por software. Se retrasa de tres formas, y todo el produ
 - El daemon es el único que escribe `kwinrc [Effect-oledcare]`. La política del usuario vive en `plasmaoledcarerc`.
 - El paso del desplazamiento se calcula en el efecto con `Date.now()` e intervalo, así un tic no escribe en disco.
 - El esquema `contents/config/main.xml` es obligatorio. Sin él, `readConfig` devuelve siempre el valor por defecto.
+- Antes de descargar el efecto hay que vaciar `Outputs` y llamar a `reconfigureEffect`. Un efecto scripted no puede limpiar al salir: si se descarga con el panel desplazado, deja puesto `WindowForceBlurRole`. No se nota, y desaparece al volver a cargarlo, al ocultarse el panel o al cambiar de escritorio.
 
 | Clave en `[Effect-oledcare]` | Tipo | Por defecto | Significado |
 |---|---|---|---|
@@ -153,6 +154,8 @@ Los valores por defecto son decisiones de diseño, no resultados medidos. Deben 
 - Al entrar el puntero en el panel, brillo completo en 150 ms. Al salir, vuelve a atenuarse tras 1500 ms (`delay` de la animación). Volver antes lo cancela.
 - Con el puntero quieto sobre el panel, sigue a brillo completo. De ese caso se ocupa la guardia estática (RF4).
 - Los menús y ventanas emergentes del panel no se atenúan.
+- Si el panel se oculta (`autohide`, `dodgewindows`), el efecto suelta sus animaciones para que KWin deje de dibujarlo. Las mantiene solo mientras el panel se desliza hacia fuera, y al reaparecer lo atenúa desde el primer fotograma: nunca se ve a brillo completo.
+- En un panel translúcido solo se atenúa lo que dibuja el panel. El fondo desenfocado que se ve a través de él conserva su brillo.
 
 ### RF2. Desplazamiento de paneles
 
@@ -164,6 +167,7 @@ Los valores por defecto son decisiones de diseño, no resultados medidos. Deben 
 - Recorre en serpentina la rejilla de desplazamientos y vuelve por el mismo camino, así cada paso mueve 1 px en un eje. Con amplitud `A`, el paso 0 es `(-A, 0)` (a lo largo, hacia fuera); cada fila recorre de `-A` a `A` y la siguiente, un píxel más afuera, vuelve. Con `A = 4` son 45 posiciones y 88 pasos: unas 4 h 24 min por ciclo.
 - Paso = `floor(segundos desde 1970 / ShiftIntervalSec)`. Sin daemon, el panel solo avanza cuando algo llama a `reconfigureEffect` o cambia una ventana.
 - El área de clic no se mueve. Con 4 px físicos es imperceptible; por eso la amplitud máxima es 8.
+- El desenfoque del fondo acompaña al panel. KWin lo apaga en las ventanas desplazadas, así que el efecto pone `WindowForceBlurRole` mientras hay desplazamiento, y lo repone cuando otro efecto de KWin lo borra.
 
 ### RF3. Target mode
 
@@ -254,8 +258,9 @@ RF1, RF2, RF3 y RF5, configurables a mano en `kwinrc`.
 - [x] Con dos salidas, solo cambia la incluida en `Outputs`.
 - [x] Con ventana a pantalla completa, el efecto deja de figurar en `activeEffects`.
 - [x] 0 fotogramas en 10 s de reposo.
+- [x] Con un panel real de `plasmashell`, flotante y acoplado, a escalas 1 y 1.5, en los cuatro modos (`none`, `autohide`, `dodgewindows`, `windowsgobelow`): se atenúa, se desplaza y conserva el desenfoque y la sombra; al ocultarse no queda en pantalla ni con animaciones vivas, y ni al ocultarse ni al reaparecer se ve a brillo completo.
 
-Comprobado el 2026-12-17 en KWin anidado, con la GPU y sin ella (llvmpipe). Cada prueba se ha visto fallar rompiendo el efecto a propósito. **Sin comprobar**, porque exige hardware real: que cancelar las animaciones recupera el *direct scanout*, y el aspecto del desenfoque, la sombra y el panel flotante al desplazarse.
+Comprobado el 2026-12-17 en KWin anidado, con la GPU y sin ella (llvmpipe). Cada prueba se ha visto fallar rompiendo el efecto a propósito. **Sin comprobar**, porque exige hardware real: que cancelar las animaciones recupera el *direct scanout*.
 
 ### Fase 2. Daemon y CLI
 
@@ -325,7 +330,8 @@ spikes/          solo effect-cpp, prueba de concepto del muestreo; se borra al c
 | Riesgo | Mitigación |
 |---|---|
 | El *scanout* bloqueado perjudica a juegos (confirmado en el binario, no medido en pantalla) | RF5 y verificación en hardware en la fase 4 |
-| El desenfoque o la sombra del panel no acompañan al desplazamiento | Comprobación visual en la fase 1; si falla, limitar la amplitud |
+| Otro efecto de KWin borra `WindowForceBlurRole` y el panel desplazado pierde el desenfoque | El efecto lo repone; `check-plasma-blur.py` lo comprueba tras ocultar el panel y tras cambiar de escritorio |
+| Mientras hay un panel desplazado, KWin repinta la pantalla entera en cada fotograma, no solo lo que cambia (leído en la fuente, sin medir) | Medir el consumo en hardware en la fase 4. En reposo no hay fotogramas |
 | Sin aceleración gráfica (máquina virtual, driver ausente) KWin no carga el efecto, y no hay ningún aviso: el usuario se cree protegido | El daemon lo detecta (fase 2) y la interfaz lo explica (fase 3) |
 | Conflicto con otros efectos que cambian el brillo, como `diminactive` | Detectarlo y avisar en el KCM |
 | La API de efectos cambia en Plasma futuras | El núcleo usa solo API scripted; CI contra la versión estable y la de desarrollo |

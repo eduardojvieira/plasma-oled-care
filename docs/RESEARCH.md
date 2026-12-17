@@ -6,7 +6,9 @@ Fecha: 2026-12-17. Base del [SPEC.md](SPEC.md). Cada afirmación indica de dónd
 
 KWin y Plasma 6.8.4, Qt 6.12.1, KDE Frameworks 6.33, Wayland, Arch/CachyOS. GPU Intel Iris Xe + NVIDIA RTX 3080 Ti. Panel interno Samsung `ATNA60YV02-0`, 3840x2400 a escala 1.5.
 
-Las pruebas corren en un KWin virtual aislado (`tests/nested/run-nested.sh`), que usó la GPU NVIDIA. Ninguna se ejecutó en la sesión real. Por tanto, **no se ha medido nada en pantalla física**: ni *direct scanout*, ni consumo, ni aspecto del desenfoque del panel.
+Las pruebas corren en un KWin virtual aislado (`tests/nested/run-nested.sh`), que usó la GPU NVIDIA. Ninguna se ejecutó en la sesión real. Por tanto, **no se ha medido nada en pantalla física**: ni *direct scanout* ni consumo.
+
+Con `PLASMA=1`, el banco arranca además un `plasmashell` real. Va dentro de `bwrap`, sin el bus del sistema y sin red, y sin `kded6`, `kdeconnectd` ni KSplash: `kded6` toca el hardware y bloqueaba el arranque hasta 30 s, y `kdeconnectd` busca dispositivos en la red local.
 
 ## 2. Resultados medidos
 
@@ -30,7 +32,7 @@ Las pruebas corren en un KWin virtual aislado (`tests/nested/run-nested.sh`), qu
 Otros datos comprobados en el sistema:
 
 - KWin anuncia `ext_idle_notifier_v1` versión 2. La cabecera de `KIdleTime` no tiene opción para ignorar inhibidores.
-- El auto-ocultado del panel se lee con `org.kde.PlasmaShell.evaluateScript` (`panel.hiding`). La escritura no se ha probado.
+- El auto-ocultado del panel se lee y se cambia con `org.kde.PlasmaShell.evaluateScript` (`panels()[0].hiding = 'autohide'`). La escritura se ha probado con un `plasmashell` anidado.
 - Los tiempos de PowerDevil están en `~/.config/powerdevilrc`, p. ej. `[AC][Display] TurnOffDisplayIdleTimeoutSec`.
 - Las propiedades DRM y el EDID se leen como usuario normal.
 - `BackendOutput::deviceOffset` está documentado en su cabecera para las franjas negras al duplicar pantalla, y el protocolo `kde_output_management_v2` (v22) no lo expone.
@@ -61,6 +63,41 @@ Hasta la fase 1, este documento decía que `Translation` usaba píxeles de dispo
 | ¿Cómo se detecta que falta aceleración? | `isEffectSupported("oledcare")` devuelve `false` con la composición activa | Requisito de la fase 2 |
 
 Las capturas de pantalla incluyen el atenuado y el desplazamiento.
+
+### Medido con un panel real de Plasma
+
+La fase 1 se dio por cerrada con un panel de mentira, opaco y siempre visible. Con `plasmashell` aparecieron dos fallos.
+
+**El panel oculto seguía en pantalla.** Una animación viva obliga a KWin a seguir dibujando una ventana oculta. El efecto no escuchaba `EffectWindow.windowHiddenChanged`: con `autohide` y `dodgewindows` el panel no desaparecía, y en `dodgewindows` volvía sin atenuar ni desplazar. Escuchar la señal no basta: al soltar las animaciones de golpe, el panel da un destello a brillo completo (de 189 a 239) mientras `slidingpopups` lo desliza hacia fuera, y otro al volver (203). La solución es:
+
+- Al ocultarse, el efecto cambia sus animaciones por otras finitas con los mismos valores. Las cancela cuando `slidingpopups` termina, que es cuando borra `WindowForceBlurRole`; si nadie desliza el panel, acaban solas a los 250 ms.
+- Al reaparecer, atenúa sin fundido.
+
+**El panel translúcido perdía el desenfoque.** `BlurEffect::shouldBlur` no desenfoca una ventana trasladada salvo que tenga `WindowForceBlurRole`. Ponerlo una vez tampoco basta, porque otros efectos lo borran al acabar.
+
+| Pregunta | Resultado | Consecuencia |
+|---|---|---|
+| ¿Quién borra `WindowForceBlurRole`? | `slidingpopups` al acabar de deslizar un panel, y `slide` en todas las ventanas al cambiar de escritorio. Medido: el desenfoque no volvía | El efecto lo repone al recibir `effects.windowDataChanged` |
+| ¿Estropea eso la transición al cambiar el esquema de color (`blendchanges`)? | No: con y sin el efecto, la transición se ve igual de desenfocada | Reponerlo en el acto es seguro |
+| ¿Qué ocurre con ese dato al descargar el efecto? | Se queda en la ventana: un script no recibe aviso al descargarse. Al cargarlo otra vez, el efecto lo reconoce y lo limpia | Vaciar `Outputs` antes de descargar |
+| ¿Es idéntico el panel desplazado? | El panel opaco, sí, píxel a píxel, flotante y acoplado, a escalas 1 y 1.5. Su sombra también, salvo una fila que a 1.5 difiere en hasta 4 niveles | El aspecto queda comprobado |
+| ¿Y el desenfoque? | Acompaña al panel. A 1.5, KWin redondea su borde a píxeles lógicos. En el panel acoplado cambia hasta 7 niveles de 255, y hasta 19 en los píxeles pegados al lateral de la pantalla | Diferencias pequeñas; la prueba las admite |
+| ¿Desenfoca KWin sin GPU? | No por defecto: con llvmpipe no carga `blur`. Con `loadEffect` sí, y funciona | `check-plasma-blur.py` lo carga, así que corre también en la CI |
+| ¿Se atenúa el fondo visto a través del panel? | No. Sobre blanco el panel pasa de 242 a 200; atenuado entero daría 192 | Un panel opaco protege algo más |
+| ¿Cuesta fotogramas en reposo con `plasmashell`? | Ninguno frente al control. El reloj repinta una vez por minuto | RN1 se cumple con un panel real |
+| ¿Vuelve con el puntero un panel oculto? | Sí. El puntero tiene que insistir 75 ms en el borde. Con `--no-global-shortcuts`, KWin también desactiva los bordes de pantalla y no vuelve nunca | `run-nested.sh` no usa esa opción con `PLASMA=1` |
+
+### Señales de las que depende que una ventana se vea
+
+Revisadas en la fuente de KWin 6.8.4. `isVisible()` depende de si la ventana está minimizada u oculta, del escritorio y de la actividad.
+
+| Cambio | Señal | Estado |
+|---|---|---|
+| Panel oculto | `windowHiddenChanged` | Faltaba; añadida |
+| Cambio de actividad | `effects.currentActivityChanged` | Faltaba; añadida. KWin no pinta las ventanas de otra actividad aunque estén animadas, así que un fundido no terminaría nunca: se cancela |
+| Minimizar, escritorio virtual, cierre | Las que ya se escuchaban | Cubierto |
+| Mostrar el escritorio | `effects.showingDesktopChanged` solo llega si es animado; si no, siempre llega `windowActivated` | Cubierto |
+| Mover una ventana a otra actividad | Ninguna llega a un script | **Límite conocido**: la animación sigue viva, sin verse, hasta el siguiente cambio que escuche el efecto. Leído, no medido |
 
 ## 3. Qué hace ASUS
 
@@ -108,7 +145,7 @@ El código de `kwin-effects-oled-paneldim` se leyó antes de la fase 1. Usa la m
 ## 7. Pendiente de comprobar en hardware real
 
 1. Que cancelar las animaciones recupera el *direct scanout*.
-2. Aspecto del desenfoque, la sombra y el panel flotante al desplazar.
+2. Consumo con un panel desplazado: KWin usa entonces el camino de pintado genérico y repinta la pantalla entera en cada fotograma. Leído en la fuente, no medido.
 3. Coste del muestreo en GPU integrada a 4K.
 4. Comportamiento con HDR activo.
 5. Funcionamiento del núcleo en Plasma 6.6 y 6.7.

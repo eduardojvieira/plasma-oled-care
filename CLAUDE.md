@@ -32,7 +32,7 @@ Las pruebas anidadas también funcionan sin CMake:
 cd tests/nested && SCALE=1.5 EFFECT=../../src/effect ./run-nested.sh ./check-panel.py
 ```
 
-`run-nested.sh` acepta `SCALE`, `WIDTH`, `HEIGHT`, `OUTPUTS`, `EFFECT`, `EFFECT_ID`, `PLUGINS`, `KWIN_LOG` y `OLEDCARE_NESTED_TAG`.
+`run-nested.sh` acepta `SCALE`, `WIDTH`, `HEIGHT`, `OUTPUTS`, `EFFECT`, `EFFECT_ID`, `PLUGINS`, `PLASMA`, `KWIN_LOG` y `OLEDCARE_NESTED_TAG`.
 
 - Cada ejecución tiene su caja (HOME, XDG, bus y socket propios): `ctest -j` es seguro. Solo pasan las variables de una lista blanca.
 - Código 77: la prueba se omite porque falta algo en la máquina. ctest la muestra como *Skipped*, nunca como superada.
@@ -40,6 +40,9 @@ cd tests/nested && SCALE=1.5 EFFECT=../../src/effect ./run-nested.sh ./check-pan
 - Las pruebas en Python llaman a `harness.sandbox()`, que se niega a correr fuera de la caja.
 - `fake_input.py` mueve el puntero del KWin anidado y se niega a usar otro socket. **Nunca inyectes entrada en la sesión real.**
 - `panel.qml` y `window.qml` son un panel y una ventana de mentira que la prueba cambia en vivo con `update()`.
+- `PLASMA=1` prepara la caja para un `plasmashell` real (`plasma.py`, pruebas `nested.plasma.*`). Todo lo que dependa de ocultarse, del desenfoque o de la sombra se prueba ahí: el panel de mentira no lo reproduce.
+- Con `PLASMA=1` la caja no tiene red, ni bus del sistema, ni `kded6`, ni `kdeconnectd`. **No lo relajes**: `kdeconnectd` llega a la red local y `kded6` toca el hardware.
+- Las pruebas con `plasmashell` comparan con un control (`Outputs` vacío), para distinguir un fallo nuestro de uno de Plasma.
 - Una captura compone la escena y oculta que falte un repintado. Lo que deba llegar solo a la pantalla se comprueba en `check-idle.py`, que cuenta fotogramas.
 - `check-idle.py` necesita las cabeceras de KWin para compilar el contador; sin ellas se omite.
 - La CI (`.github/workflows/ci.yml`) no tiene GPU: KWin usa llvmpipe y las pruebas corren igual.
@@ -57,12 +60,18 @@ Comprobado en KWin 6.8.4. Los detalles están en RESEARCH.md.
 - En Wayland los diálogos son `normalWindow`. Usa `transientFor()`.
 - `Effect.Brightness` actúa en luz lineal: 0.5 sobre blanco da 186, no 128.
 - Un efecto scripted con animaciones vivas bloquea el *direct scanout*. Para liberarlo hay que cancelarlas, no ponerlas a 1.0.
+- Una animación viva también obliga a KWin a seguir dibujando una ventana oculta. Escucha `windowHiddenChanged`, pero no las sueltes de golpe: `slidingpopups` aún está deslizando el panel y se vería a brillo completo.
+- KWin no desenfoca una ventana trasladada sin `WindowForceBlurRole`, y `slidingpopups` y `slide` lo borran al acabar: hay que reponerlo con `windowDataChanged`.
+- Un efecto scripted no puede limpiar al descargarse: las animaciones desaparecen, pero lo puesto con `setData()` se queda en la ventana.
+- `effect.animationEnded` llega a JS siempre con id 0: no dice qué animación terminó.
+- KWin no pinta las ventanas de otra actividad aunque estén animadas: ahí un fundido no termina nunca.
+- `--no-global-shortcuts` desactiva también los bordes de pantalla: un panel oculto no vuelve con el puntero.
 - En C++, `ScreenPrePaintData::paint` llega vacío. El daño real está en `deviceRegion` de `paintScreen()`, y cubre ventanas enteras.
 - Los plugins C++ solo cargan en la versión exacta de KWin con la que se compilaron.
 - `BackendOutput::deviceOffset` no sirve para pixel shift: es para duplicar pantallas y no está en el protocolo Wayland.
 - `KIdleTime` no permite ignorar inhibidores. Usa `ext_idle_notifier_v1` v2 directamente.
 - El entorno se aísla **antes** de `dbus-run-session`; si no, los servicios activados se conectan a la sesión real.
-- Sin `/dev/dri/renderD*`, el backend virtual compone con llvmpipe y **no carga el efecto JS** salvo con `KWIN_EFFECTS_FORCE_ANIMATIONS=1`.
+- Sin `/dev/dri/renderD*`, el backend virtual compone con llvmpipe y **no carga el efecto JS** salvo con `KWIN_EFFECTS_FORCE_ANIMATIONS=1`. Tampoco carga `blur`, salvo que se pida con `loadEffect`.
 - Con GPU, el backend virtual no admite `KWIN_COMPOSE=Q`: anuncia que sale y se queda colgado. Para simular una máquina sin GPU, oculta `/dev/dri` con `bwrap --dev-bind / / --tmpfs /dev/dri`.
 - `kwin_wayland` tiene `cap_sys_nice`: su `/proc/PID/environ` no se puede leer. Reconócelo por sus argumentos.
 
