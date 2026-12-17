@@ -40,10 +40,15 @@ def connect_monitor(connector, edid):
 
 
 def settings(group="General", **keys):
-    """Writes plasmaoledcarerc as another program would, telling the daemon."""
+    """Writes plasmaoledcarerc as System Settings would, telling the daemon.
+
+    Not with kwriteconfig6 --notify, which sometimes ends before its signal has left: 3 times out of 4500.
+    """
     for key, value in keys.items():
-        subprocess.run(["kwriteconfig6", "--notify", "--file", "plasmaoledcarerc", "--group", group, "--key", key, "--",
-                        str(value)], check=True)
+        subprocess.run(["kwriteconfig6", "--file", "plasmaoledcarerc", "--group", group, "--key", key, "--", str(value)], check=True)
+    changes = harness.GLib.Variant("(a{saay})", ({group: [key.encode() for key in keys]},))
+    harness.session_bus().emit_signal(None, "/plasmaoledcarerc", "org.kde.kconfig.notify", "ConfigChanged", changes)
+    harness.session_bus().flush_sync()
 
 
 def kwinrc():

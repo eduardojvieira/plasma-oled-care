@@ -41,8 +41,9 @@ def cpu(pid):
 
 
 def position():
-    """Where the line of the panel is, which is how far it has been moved."""
-    return cross(Shot(), 600, 780)["line_x"]
+    """How far the panel has been moved. Some steps only move it across its edge."""
+    now = cross(Shot(), 600, 780)
+    return now["line_x"], now["top"]
 
 
 FakeInput().move(1000, 300)

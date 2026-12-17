@@ -123,6 +123,7 @@ Revisadas en la fuente de KWin 6.8.4. `isVisible()` depende de si la ventana est
 | ¿Puede bloquearse `wl_display_dispatch` con el socket listo para leer? | Sí, si solo hay eventos de un objeto que el cliente acaba de destruir: los descarta y espera otro. Con el puntero en marcha al acabar la guardia, el daemon dejó de responder hasta 32 s | Se lee con `wl_display_prepare_read` y `wl_display_read_events`, que no esperan |
 | ¿Cuenta un `QTimer` el tiempo suspendido? | No: usa el reloj monótono, que el kernel detiene. Con ese reloj a la décima parte, una pausa de 5 s duraba 52 s | `timerfd` con el reloj de pared para la pausa y los tics. Simulado, sin suspender la máquina |
 | ¿Llega `mouseChanged` sin que nadie toque el ratón? | Sí: al desaparecer el monitor del puntero, KWin lo lleva a otro (`updateAfterScreenChange`). La posición anterior queda entonces fuera de toda pantalla | El efecto no lo toma por entrada del usuario |
+| ¿Llega siempre el aviso de `kwriteconfig6 --notify`? | No: en 4500 cambios faltaron 3 señales en el bus, sin el daemon en marcha. Parece que el programa termina antes de enviarla (inferido) | Las pruebas emiten la señal ellas mismas. Un KCM no termina al guardar |
 | ¿Funciona con las restricciones de la unidad? | Sí: el daemon y `oledcarectl reset` corren con el mismo filtro de llamadas al sistema, solo sockets `AF_UNIX` y sin memoria ejecutable. Emulado con `libseccomp`, no con systemd | La unidad no usa *namespaces*, que algunas distribuciones no permiten |
 
 **Detección**

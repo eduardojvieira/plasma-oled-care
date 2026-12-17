@@ -132,7 +132,7 @@ Solo ocurre una vez (`EffectKeysImported`). Desde entonces el grupo es del daemo
 | `[Effect]` | Las del efecto que elige el usuario, con los mismos nombres y valores por defecto |
 | `[Displays][<identidad>]` | `Type` (`oled` o `lcd`) y `Label`, solo para que una persona la reconozca |
 
-El daemon aplica los cambios al momento si quien escribe avisa, como hacen los KCM o `kwriteconfig6 --notify`.
+El daemon aplica los cambios al momento si quien escribe avisa, como hacen los KCM o `kwriteconfig6 --notify`. Este último pierde el aviso muy de vez en cuando (RESEARCH.md): si un cambio no se aplica, basta con repetirlo con otro valor o reiniciar el daemon.
 
 ### API D-Bus
 
