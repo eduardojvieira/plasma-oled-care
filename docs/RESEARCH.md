@@ -117,7 +117,7 @@ Revisadas en la fuente de KWin 6.8.4. `isVisible()` depende de si la ventana est
 | Pregunta | Resultado | Consecuencia |
 |---|---|---|
 | ¿Cuántas veces despierta en 10 min? (RN2) | 3 en 600 s, uno por cada paso del desplazamiento, con 0.00 s de CPU. El hilo de D-Bus de Qt despierta a la vez otras 3 | RN2 se cumple |
-| ¿Y con toda la pantalla atenuada por la guardia? | 123 en 600 s: dos por cada pregunta a KWin, cada 10 s, más los 3 pasos; 0.01 s de CPU | Excepción escrita en RN2. Solo ocurre sin nadie delante y sin inhibidores |
+| ¿Y con toda la pantalla atenuada por la guardia? | 121 en 600 s: dos por cada pregunta a KWin, cada 10 s, más los 3 pasos; 0.00 s de CPU | Excepción escrita en RN2. Solo ocurre sin nadie delante y sin inhibidores |
 | ¿Se pierde un cambio escrito mientras el efecto no está cargado? | No. `reconfigureEffect` no hace nada entonces, pero el efecto relee `kwinrc` al cargarse. Leído, y comprobado al cargarlo después de un cambio | El daemon no tiene que repetir nada |
 | ¿Qué pasa con la conexión Wayland cuando KWin muere? | Se corta, y Qt cerraría el programa. Además, `kwin_wayland_wrapper` mantiene abierto el socket: se puede conectar, pero nadie contesta hasta que KWin arranca | Conexión propia que nunca espera una respuesta: la espera lo dejaría bloqueado hasta entonces |
 | ¿Funciona con las restricciones de la unidad? | Sí: el daemon y `oledcarectl reset` corren con el mismo filtro de llamadas al sistema, solo sockets `AF_UNIX` y sin memoria ejecutable. Emulado con `libseccomp`, no con systemd | La unidad no usa *namespaces*, que algunas distribuciones no permiten |
