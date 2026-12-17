@@ -120,6 +120,9 @@ Revisadas en la fuente de KWin 6.8.4. `isVisible()` depende de si la ventana est
 | ¿Y con toda la pantalla atenuada por la guardia? | 121 en 600 s: dos por cada pregunta a KWin, cada 10 s, más los 3 pasos; 0.00 s de CPU | Excepción escrita en RN2. Solo ocurre sin nadie delante y sin inhibidores |
 | ¿Se pierde un cambio escrito mientras el efecto no está cargado? | No. `reconfigureEffect` no hace nada entonces, pero el efecto relee `kwinrc` al cargarse. Leído, y comprobado al cargarlo después de un cambio | El daemon no tiene que repetir nada |
 | ¿Qué pasa con la conexión Wayland cuando KWin muere? | Se corta, y Qt cerraría el programa. Además, `kwin_wayland_wrapper` mantiene abierto el socket: se puede conectar, pero nadie contesta hasta que KWin arranca | Conexión propia que nunca espera una respuesta: la espera lo dejaría bloqueado hasta entonces |
+| ¿Puede bloquearse `wl_display_dispatch` con el socket listo para leer? | Sí, si solo hay eventos de un objeto que el cliente acaba de destruir: los descarta y espera otro. Con el puntero en marcha al acabar la guardia, el daemon dejó de responder hasta 32 s | Se lee con `wl_display_prepare_read` y `wl_display_read_events`, que no esperan |
+| ¿Cuenta un `QTimer` el tiempo suspendido? | No: usa el reloj monótono, que el kernel detiene. Con ese reloj a la décima parte, una pausa de 5 s duraba 52 s | `timerfd` con el reloj de pared para la pausa y los tics. Simulado, sin suspender la máquina |
+| ¿Llega `mouseChanged` sin que nadie toque el ratón? | Sí: al desaparecer el monitor del puntero, KWin lo lleva a otro (`updateAfterScreenChange`). La posición anterior queda entonces fuera de toda pantalla | El efecto no lo toma por entrada del usuario |
 | ¿Funciona con las restricciones de la unidad? | Sí: el daemon y `oledcarectl reset` corren con el mismo filtro de llamadas al sistema, solo sockets `AF_UNIX` y sin memoria ejecutable. Emulado con `libseccomp`, no con systemd | La unidad no usa *namespaces*, que algunas distribuciones no permiten |
 
 **Detección**
@@ -184,4 +187,5 @@ El código de `kwin-effects-oled-paneldim` se leyó antes de la fase 1. Usa la m
 4. Comportamiento con HDR activo.
 5. Funcionamiento del núcleo en Plasma 6.6 y 6.7.
 6. `panel_type` en un equipo con amdgpu y un kernel que lo ofrezca.
-7. Que tocar una pantalla táctil termina la guardia. KWin lo cuenta como actividad (leído); el banco no simula toques.
+7. Que una pausa con hora termina a tiempo tras una suspensión real.
+8. Que tocar una pantalla táctil termina la guardia. KWin lo cuenta como actividad (leído); el banco no simula toques.

@@ -148,7 +148,7 @@ Servicio `org.plasmaoledcare.Daemon`, objeto `/Daemon`, interfaz `org.plasmaoled
 | `Pause(u segundos)`, `Resume()` | métodos | 0 segundos = hasta reanudar |
 | `SetOutputType(s uuid, s tipo)` | método | `oled`, `lcd` o `auto` |
 | `Audit()` → `aa{sv}`, `ApplyFix(s id)` | métodos | Fase 3. Auditoría de ajustes |
-| `Reset()` | método | Devuelve la pantalla a su estado normal: borra el grupo del efecto y queda en pausa hasta `Resume()` |
+| `Reset()` | método | Devuelve la pantalla a su estado normal: borra el grupo del efecto y queda en pausa hasta `Resume()`. Da error si no puede escribir `kwinrc` |
 
 Los cambios se anuncian con `PropertiesChanged`. KWin no avisa cuando un efecto se carga o se descarga: el daemon mira `EffectState` al arrancar, al volver KWin, en cada tic mientras no funcione, y al leer la propiedad.
 
@@ -182,7 +182,8 @@ Comportamiento:
 - Se lee de `/sys/class/drm/*/edid` y de libdrm como usuario normal. Nunca se pide root.
 - Sin EDID, la identidad es el conector (`connector:DP-1`): no hay nada mejor.
 - Con dos GPU puede haber dos conectores con el mismo nombre: cuenta el que tiene un monitor.
-- El EDID lo escribe el monitor, así que se trata como dato no fiable: un bloque base corrupto equivale a no tener EDID, y una extensión corrupta se ignora.
+- El EDID lo escribe el monitor, así que se trata como dato no fiable: de un bloque base corrupto no se lee nada (su identidad sigue siendo el hash), y una extensión corrupta se ignora.
+- Dos monitores iguales cuyo EDID no lleva número de serie comparten identidad: `set-type` cambia los dos.
 - Al abrir `/dev/dri/cardN`, el daemon renuncia en el acto a ser *master*. Si lo conservara mientras el usuario está en otra terminal virtual, KWin no podría recuperar la pantalla.
 
 ## 6. Requisitos funcionales
@@ -230,6 +231,7 @@ Los valores por defecto son decisiones de diseño, no resultados medidos. Deben 
 - "Toda la pantalla" es todo lo que se ve en la salida: ventanas, escritorio, menús y notificaciones. Los paneles bajan aunque el puntero esté encima. Lo que aparece durante la guardia sale ya atenuado.
 - Cualquier entrada restaura en menos de 200 ms. El efecto restaura por sí mismo al recibir `mouseChanged`, sin esperar al daemon. No ve el teclado ni la pantalla táctil: ahí restaura el daemon.
 - Para cumplir esos 200 ms, los fundidos de la guardia duran 100 ms como mucho, aunque `FadeMs` sea mayor.
+- Si se desconecta el monitor donde estaba el puntero, KWin lo lleva a otro. No es entrada del usuario: la guardia sigue.
 - El efecto solo entra en guardia cuando ve a `Stage` **pasar** a 1. Si la encuentra ya en 1, porque la acaba de terminar el puntero o porque se acaba de cargar, no atenúa.
 - RF5 manda: en una salida con una ventana a pantalla completa visible, la guardia no actúa.
 
@@ -237,7 +239,7 @@ Los valores por defecto son decisiones de diseño, no resultados medidos. Deben 
 
 - Con una ventana a pantalla completa visible, el efecto **cancela** todas sus animaciones en esa salida; no basta con poner el factor a 1.0.
 - Vale para todo lo que hace el efecto, también para la guardia estática (RF4).
-- "Visible" significa por encima de los paneles. Si pierde el foco, KWin la coloca debajo: el panel vuelve a verse y recupera su protección. Tampoco cuenta minimizada, en otro escritorio virtual o al mostrar el escritorio.
+- "Visible" significa por encima de los paneles y no tapada del todo por otras ventanas. Si pierde el foco, KWin la coloca debajo: el panel vuelve a verse y recupera su protección. Tampoco cuenta minimizada, en otro escritorio virtual o al mostrar el escritorio. Para saber si está tapada cuenta lo que ocupan las ventanas, no su transparencia.
 - Motivo: un efecto scripted con animaciones vivas bloquea el *direct scanout*, lo que perjudica latencia y consumo.
 - Si hay otra salida OLED con panel visible, se mantiene su protección salvo que el usuario active "Priorizar rendimiento en juegos" (`PrioritizeFullScreen`): entonces una ventana a pantalla completa en cualquier salida cancela todo.
 
@@ -257,7 +259,7 @@ Lista recomendaciones con su estado y un botón por arreglo. **Nunca cambia nada
 
 ### RF7. Pausa
 
-Desde el applet, la CLI y un atajo global: 15 min, 1 h o hasta reanudar. Pensado para trabajo con color. La pausa no sobrevive al daemon: al volver a arrancar, protege. La CLI está en la fase 2; el applet y el atajo, en la 3.
+Desde el applet, la CLI y un atajo global: 15 min, 1 h o hasta reanudar. Pensado para trabajo con color. Termina a la hora anunciada aunque el equipo se suspenda entretanto. La pausa no sobrevive al daemon: al volver a arrancar, protege. La CLI está en la fase 2; el applet y el atajo, en la 3.
 
 ### RF8. Muestreo y mapa de desgaste (`sense`)
 
@@ -325,6 +327,7 @@ Detección completa, guardia estática (RF4), ritmo, pausa, API D-Bus, `oledcare
 - [ ] systemd ejecuta ese `ExecStopPost` y relanza el daemon en una sesión real.
 - [x] Reiniciar KWin reaplica el estado, sin reiniciar el daemon.
 - [x] El daemon despierta 3 veces en 10 min con el intervalo por defecto (RN2).
+- [x] El daemon responde mientras el puntero se mueve, y una pausa con hora termina a tiempo aunque el reloj monótono se detenga, como en una suspensión.
 - [x] Sin aceleración gráfica, el daemon detecta que KWin no carga el efecto y lo publica en la API D-Bus y en `oledcarectl`, distinto de "no instalado" y de "no activado".
 
 Comprobado el 2026-12-17 en KWin anidado, con la GPU y sin ella (llvmpipe). Cada prueba se ha visto fallar rompiendo la pieza a propósito.
@@ -334,7 +337,7 @@ Comprobado el 2026-12-17 en KWin anidado, con la GPU y sin ella (llvmpipe). Cada
 1. `systemctl --user kill --kill-whom=main --signal=SIGKILL oledcared`
 2. `journalctl --user -u oledcared -n 20` debe mostrar, por este orden, que el proceso murió, "The screens are back to normal." (o su traducción) y un arranque nuevo un segundo después. El panel se ve un momento a brillo completo.
 
-**Sin comprobar**, porque exige hardware: la lectura de `panel_type` y que un toque en una pantalla táctil termine la guardia.
+**Sin comprobar**, porque exige hardware: la lectura de `panel_type`, que un toque en una pantalla táctil termine la guardia y una pausa con una suspensión real (`oledcarectl pause 5m`, suspender más de 5 min, y `oledcarectl status` al volver debe decir que protege).
 
 KWin no carga efectos scripted cuando compone por software (llvmpipe), y no avisa: la composición sigue activa y el efecto figura en la lista. La señal es que `org.kde.kwin.Effects.isEffectSupported("oledcare")` devuelve `false`. La prueba puede ocultar `/dev/dri` al KWin anidado y definir `KWIN_EFFECTS_FORCE_ANIMATIONS=0`.
 

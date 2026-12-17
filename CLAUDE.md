@@ -48,6 +48,8 @@ cd tests/nested && SCALE=1.5 EFFECT=../../src/effect ./run-nested.sh ./check-pan
 - Las salidas `Virtual-N` no existen en `/sys`: `connect_monitor()` les da un EDID de `tests/unit/edid/` mediante `OLEDCARE_SYSFS_DRM`.
 - `NO_GPU=1` oculta la GPU y no fuerza las animaciones: KWin no carga el efecto.
 - `daemon-latency` mide tiempos y corre en serie. La medición larga de RN2: `OLEDCARE_SECONDS=600 OLEDCARE_INTERVAL=180 ./run-nested.sh ./check-daemon-wakeups.py`.
+- Para simular movimiento real usa `shake()`: un solo `move()` no descubre carreras entre eventos.
+- `suspendedclock.c` (con `LD_PRELOAD`) simula una máquina que se suspende.
 - Las pruebas no usan el systemd de la sesión: ejecutan a mano lo que dice la unidad instalada.
 - Los EDID de prueba no llevan números de serie reales: cámbialos y recalcula las sumas (`tests/unit/edid/README.md`).
 - `check-idle.py` necesita las cabeceras de KWin para compilar el contador; sin ellas se omite.
@@ -80,7 +82,10 @@ Comprobado en KWin 6.8.4. Los detalles están en RESEARCH.md.
 - `reconfigureEffect` no hace nada si el efecto no está cargado, pero este lee `kwinrc` al cargarse. KWin no avisa de que se ha cargado.
 - `isEffectSupported` también da `false` si el efecto no está instalado: mira antes `listOfEffects`.
 - `mouseChanged` llega con el puntero, los botones y los modificadores. Las demás teclas y los toques no llegan a ningún script.
-- Al reiniciarse KWin, su socket sigue abierto: nunca esperes una respuesta de Wayland en el daemon (`wl_display_roundtrip`).
+- Al reiniciarse KWin, su socket sigue abierto: nunca esperes una respuesta de Wayland en el daemon (`wl_display_roundtrip`). Tampoco uses `wl_display_dispatch`: se bloquea si lo que llega es para un objeto ya destruido.
+- `mouseChanged` también llega cuando KWin mueve el puntero porque su monitor ha desaparecido.
+- El motor JS de Qt no tiene `flatMap` ni otras funciones posteriores a ES2016. Una excepción no detiene el efecto: `harness.finish()` falla si KWin registra alguna.
+- `QTimer` no cuenta el tiempo suspendido. Para una hora concreta, usa `WallTimer`.
 - El entorno se aísla **antes** de `dbus-run-session`; si no, los servicios activados se conectan a la sesión real.
 - Sin `/dev/dri/renderD*`, el backend virtual compone con llvmpipe y **no carga el efecto JS** salvo con `KWIN_EFFECTS_FORCE_ANIMATIONS=1`. Tampoco carga `blur`, salvo que se pida con `loadEffect`.
 - Con GPU, el backend virtual no admite `KWIN_COMPOSE=Q`: anuncia que sale y se queda colgado. Para simular una máquina sin GPU, oculta `/dev/dri` con `bwrap --dev-bind / / --tmpfs /dev/dri`.
