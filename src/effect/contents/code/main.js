@@ -75,21 +75,43 @@ function isShown(window) {
     return window.visible && !window.deleted && !window.hiddenByShowDesktop;
 }
 
-// Outputs where a fullscreen window hides the panels. KWin puts a fullscreen window that loses the focus below
-// the panels: they are visible again then, so they need their protection back.
+// What is left of a rectangle behind a window, as a list of rectangles.
+function subtract(rect, window) {
+    const left = Math.max(rect.left, window.x);
+    const right = Math.min(rect.right, window.x + window.width);
+    const top = Math.max(rect.top, window.y);
+    const bottom = Math.min(rect.bottom, window.y + window.height);
+    if (left >= right || top >= bottom) {
+        return [rect];
+    }
+    return [
+        { left: rect.left, right: rect.right, top: rect.top, bottom: top },
+        { left: rect.left, right: rect.right, top: bottom, bottom: rect.bottom },
+        { left: rect.left, right: left, top: top, bottom: bottom },
+        { left: right, right: rect.right, top: top, bottom: bottom },
+    ].filter(part => part.left < part.right && part.top < part.bottom);
+}
+
+// Outputs where a fullscreen window can be seen and hides the panels. KWin puts a fullscreen window that loses the focus
+// below the panels: they are visible again then, so they need their protection back. Others may also hide it.
 function coveredOutputs(windows) {
-    const covered = new Set();
+    const seen = new Map(); // Output -> what can be seen of its fullscreen window.
     for (const window of windows) { // From bottom to top.
         if (!window.screen || !isShown(window)) {
             continue;
         }
         if (window.fullScreen) {
-            covered.add(window.screen.name);
+            const { x, y, width, height } = window;
+            seen.set(window.screen.name, [{ left: x, right: x + width, top: y, bottom: y + height }]);
         } else if (window.dock) {
-            covered.delete(window.screen.name);
+            seen.delete(window.screen.name);
+        } else {
+            for (const [name, parts] of seen) {
+                seen.set(name, [].concat(...parts.map(part => subtract(part, window))));
+            }
         }
     }
-    return covered;
+    return new Set([...seen.keys()].filter(name => seen.get(name).length > 0));
 }
 
 function belongsToActiveWindow(window) {
@@ -295,11 +317,15 @@ function updateHover(window, state, pos, appears) {
     dim(window, state, factor, left && config.hoverRestore ? config.hoverLeaveDelay : 0, appears);
 }
 
+// Scripts cannot list the outputs, but the desktop gives each one at least a window.
+function screensOf(windows) {
+    return windows.map(window => window.screen).filter(Boolean);
+}
+
 function refresh() {
     const windows = effects.stackingOrder;
     const covered = coveredOutputs(windows);
-    // Scripts cannot list the outputs, but the desktop gives each one at least a window.
-    const screens = windows.map(window => window.screen).filter(Boolean);
+    const screens = screensOf(windows);
     for (const window of windows) {
         const state = managed.get(window);
         if (!state || !window.screen) {
@@ -370,9 +396,12 @@ effects.windowClosed.connect(window => {
     managed.delete(window); // Its animations end by themselves, because of keepAlive: false.
     refresh();
 });
-effects.mouseChanged.connect(pos => {
+effects.mouseChanged.connect((pos, before) => {
     if (guarding) {
-        setGuarding(false); // Without waiting for the daemon, which looks after the keyboard.
+        // KWin moves the pointer by itself when the monitor where it was goes away: nobody has touched it.
+        if (screensOf(effects.stackingOrder).some(screen => contains(screen.geometry, before))) {
+            setGuarding(false); // Without waiting for the daemon, which looks after the keyboard.
+        }
         return;
     }
     for (const [window, state] of managed) {

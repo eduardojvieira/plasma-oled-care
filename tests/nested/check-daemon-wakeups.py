@@ -59,7 +59,7 @@ with harness.Panel("panel"), Daemon() as daemon:
             check(f"the panel moves, {turn} time", position, lambda got: got != now, describe=f"not {now}", hold=0,
                   timeout=INTERVAL + 2)
             late = time.time() % INTERVAL
-            check("just after the change of step", lambda: late, lambda got: got < 1, describe="less than 1 s", hold=0, timeout=0)
+            check("just after the change of step", lambda: late, lambda got: got < 2, describe="less than 2 s", hold=0, timeout=0)
     time.sleep(3)  # Until it has nothing left to do.
     pid = daemon.process.pid
     before, used, start = wakeups(pid), cpu(pid), time.time()

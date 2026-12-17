@@ -162,6 +162,10 @@ def check(name, measure, want, tolerance=0, describe=None, **settle_options):
 
 
 def finish():
+    # After an exception the effect goes on with the next event, so that the checks may not notice.
+    with open(os.environ["KWIN_LOG"], errors="replace") as log:
+        check("the scripts in KWin raise no errors", lambda: re.findall(r"^.*: [A-Z][A-Za-z]*Error: .*", log.read(), re.M)[:3], [],
+              timeout=0, hold=0)
     print(f"{failures} check(s) failed" if failures else "all checks passed", flush=True)
     sys.exit(1 if failures else 0)
 

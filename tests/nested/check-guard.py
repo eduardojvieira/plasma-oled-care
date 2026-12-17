@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 """RF4, the part of the effect: Stage 1 dims the whole output, and the pointer restores it. Needs OUTPUTS=2."""
+import subprocess
 import time
 
 import harness
@@ -11,7 +12,7 @@ from harness import check, configure, gray
 from screenshot import Shot
 
 harness.sandbox()
-harness.require_tools("kwriteconfig6")
+harness.require_tools("kwriteconfig6", "kscreen-doctor")
 harness.require_opengl()
 EFFECT = harness.effect_id()
 LEVELS = {gray(0.2): "panel guard", gray(0.6): "dimmed", gray(0.7): "screen guard", 255: "full"}
@@ -147,4 +148,40 @@ with harness.AppWindow("A") as a:
         check(f"when it comes back from {state} it is dimmed", window, {"A": "screen guard"})
         configure(EFFECT, Stage=0)
         check("and then restored", window, {"A": "full"})
+
+
+def arrange(**geometries):
+    for name, (x, width) in geometries.items():
+        harness.run_script(f"""
+            for (const window of workspace.windowList().filter(window => window.caption === '{name}')) {{
+                window.frameGeometry = {{ x: {x}, y: 0, width: {width}, height: 800 }};
+            }}""")
+
+
+# Without a panel, only the windows say whether the fullscreen one can be seen.
+with harness.AppWindow("video", state="fullscreen") as video:
+    centre = lambda: level(Shot().rgb(700, 500)[0])
+    video.wait_until(lambda: centre() == "full", "the fullscreen window to appear")
+    step()
+    check("a fullscreen window that is seen", centre, "full", hold=1)
+    with harness.AppWindow("left", state="maximized") as left:
+        check("is hidden by a maximized window: the guard acts", centre, "screen guard")
+        left.update(state="normal")
+        check("is seen behind a small one: it does not", centre, "full")
+        with harness.AppWindow("right") as right:
+            check("is hidden by two windows side by side: it acts",
+                  lambda: (arrange(left=(0, 640), right=(640, 640)), time.sleep(0.5), centre())[2], "screen guard", timeout=10)
+            arrange(right=(700, 580))
+            check("is seen between them: it does not", lambda: level(Shot().rgb(1000, 500)[0]), "full")
+
+pointer.move(1800, 300)
+with harness.Panel("panel"), harness.AppWindow("A") as a, harness.Panel("second", output=1) as second:
+    second.wait_until(lambda: (place(), time.sleep(0.5), look("panel", "A")() == {"panel": "full", "A": "full"})[2], "everything")
+    step()
+    dimmed = {"panel": "panel guard", "A": "screen guard"}
+    check("the guard, with the pointer on the other output", look("panel", "A"), dimmed)
+    subprocess.run(["kscreen-doctor", "output.Virtual-1.disable"], check=True, stdout=subprocess.DEVNULL)
+    check("KWin moves the pointer when its monitor goes away, but nobody has touched it", look("panel", "A"), dimmed, hold=2)
+    pointer.move(700, 300)
+    check("a real movement restores it", look("panel", "A"), {"panel": "full", "A": "full"})
 harness.finish()
