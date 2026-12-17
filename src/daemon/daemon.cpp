@@ -9,7 +9,6 @@
 
 #include <QDBusConnection>
 #include <QDBusMessage>
-#include <QDBusPendingCallWatcher>
 #include <QDateTime>
 
 #include <algorithm>
@@ -63,8 +62,7 @@ void Daemon::onKWinStarted()
     m_effectWait.start(0ms);
 }
 
-// KWin loads its effects some time after it appears on the bus. The effect reads kwinrc then, but from what KWin had read when
-// it started, which may be older than what is there now.
+// KWin loads its effects some time after it appears on the bus, and does not tell.
 void Daemon::waitForEffect()
 {
     checkEffect();
@@ -79,11 +77,7 @@ void Daemon::waitForEffect()
 
 void Daemon::checkEffect()
 {
-    const bool wasLoaded = m_effectState == Effect::State::Loaded;
     m_effectState = Effect::queryState();
-    if (m_effectState == Effect::State::Loaded && !wasLoaded) {
-        apply(true);
-    }
     publish();
 }
 
@@ -136,15 +130,9 @@ void Daemon::update()
     publish();
 }
 
-// KWin reads the file some time after it is told to. Waiting for its answer before writing again keeps it from missing a state
-// in between: the effect has to see the stage change to dim the screen again.
-void Daemon::apply(bool evenIfEqual)
+void Daemon::apply()
 {
     if (m_released || !m_connectorsKnown) {
-        return;
-    }
-    if (m_applying) {
-        m_applyAgain = true;
         return;
     }
     QVariantMap parameters = m_settings.effectParameters();
@@ -153,18 +141,9 @@ void Daemon::apply(bool evenIfEqual)
     if (!m_guard.isScreenFree()) {
         parameters[u"GuardScreenDim"_s] = 1.0;
     }
-    if (!Effect::write(parameters) && !evenIfEqual) {
-        return;
+    if (Effect::write(parameters)) {
+        Effect::reconfigure();
     }
-    m_applying = true;
-    const auto watcher = new QDBusPendingCallWatcher(Effect::reconfigure(), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
-        watcher->deleteLater();
-        m_applying = false;
-        if (std::exchange(m_applyAgain, false)) {
-            apply();
-        }
-    });
 }
 
 // ---- Rhythm ----
@@ -182,9 +161,8 @@ void Daemon::scheduleTick()
 
 void Daemon::tick()
 {
-    if (m_effectState == Effect::State::Loaded) {
-        Effect::tick();
-    } else {
+    Effect::reconfigure();
+    if (m_effectState != Effect::State::Loaded) {
         checkEffect();
     }
     scheduleTick();

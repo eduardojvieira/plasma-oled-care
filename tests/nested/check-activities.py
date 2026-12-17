@@ -69,4 +69,17 @@ with harness.AppWindow("here"), harness.AppWindow("everywhere"):
     check("guard: the window is dimmed in its own", lambda: colors()[1], gray(0.7), tolerance=2)
     activities("SetCurrentActivity", "s", second)
     check("guard: and released on leaving it", active, False)
+
+# A panel is usually in every activity, but a window rule can change that.
+activities("SetCurrentActivity", "s", first)
+configure(EFFECT, Stage=0)
+with harness.Panel("panel") as panel:
+    panel.wait_until(lambda: Shot().rgb(600, 780)[0] > 100, "the panel to appear")
+    check("the panel is dimmed", lambda: Shot().rgb(600, 780)[0], gray(0.6), tolerance=2)
+    harness.run_script(f"for (const w of workspace.windowList()) if (w.dock) w.activities = ['{first}'];")
+    activities("SetCurrentActivity", "s", second)
+    check("a panel that is not in this activity", lambda: Shot().rgb(600, 780)[0], 0)
+    check("has no animations either", active, False, hold=1)
+    activities("SetCurrentActivity", "s", first)
+    check("and is dimmed in its own", lambda: Shot().rgb(600, 780)[0], gray(0.6), tolerance=2)
 harness.finish()

@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""RN2: the daemon only wakes up to move the panel.
+"""RF2 and RN2: the daemon moves the panel on time, and wakes up for nothing else.
 
 SECONDS is how long to look and INTERVAL the one of the shift. The short run of ctest only checks that the number follows the
 interval; docs/SPEC.md has the result of a long one. GUARD=1 measures with the screen dimmed by the static guard.
@@ -14,6 +14,7 @@ import harness
 from daemon import Daemon, connect_monitor, get, settings
 from fake_input import FakeInput
 from harness import check
+from screenshot import Shot, cross
 
 harness.sandbox()
 harness.require_tools("kwriteconfig6")
@@ -39,13 +40,26 @@ def cpu(pid):
     return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
 
 
+def position():
+    """Where the line of the panel is, which is how far it has been moved."""
+    return cross(Shot(), 600, 780)["line_x"]
+
+
 FakeInput().move(1000, 300)
 connect_monitor("Virtual-0", "oled-declared-atna60hu02")
 settings("Guard", GuardTimeoutSec=1 if GUARD else 86400)
-settings("Effect", ShiftIntervalSec=INTERVAL)
+settings("Effect", ShiftIntervalSec=INTERVAL, PanelDim="1.0", GuardPanelDim="1.0")
 with harness.Panel("panel"), Daemon() as daemon:
     check("the effect is loaded", lambda: get("EffectState"), "loaded")
     check("the guard", lambda: get("Stage"), int(GUARD), timeout=10)
+    if INTERVAL <= 10:
+        # Nothing else happens in this KWin, so without the daemon the panel would stay where it is.
+        for turn in ("first", "second"):
+            now = position()
+            check(f"the panel moves, {turn} time", position, lambda got: got != now, describe=f"not {now}", hold=0,
+                  timeout=INTERVAL + 2)
+            late = time.time() % INTERVAL
+            check("just after the change of step", lambda: late, lambda got: got < 1, describe="less than 1 s", hold=0, timeout=0)
     time.sleep(3)  # Until it has nothing left to do.
     pid = daemon.process.pid
     before, used, start = wakeups(pid), cpu(pid), time.time()

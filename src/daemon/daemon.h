@@ -53,7 +53,7 @@ private:
     void onKWinStarted();
     void detect();
     void update();
-    void apply(bool evenIfEqual = false);
+    void apply();
     void scheduleTick();
     void tick();
     void waitForEffect();
@@ -77,7 +77,5 @@ private:
     QTimer m_pauseEnd;
     qlonglong m_pausedUntil = 0;
     bool m_released = false; ///< Since Reset(), until Resume(): the parameters of the effect are not written.
-    bool m_applying = false;
-    bool m_applyAgain = false;
     QVariantMap m_published;
 };

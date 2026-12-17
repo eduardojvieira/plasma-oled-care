@@ -8,6 +8,7 @@ Usage: check-daemon-recovery.py <cmake> <build dir> <unit dir relative to the pr
 systemd does not take part: this does what the installed unit says, in the order in which systemd would.
 """
 import os
+import re
 import shlex
 import signal
 import socket
@@ -22,7 +23,7 @@ from harness import check, gray
 from screenshot import Shot
 
 box = harness.sandbox()
-harness.require_tools("kwriteconfig6", "systemd-analyze")
+harness.require_tools("kwriteconfig6", "systemd-analyze", "gdbus")
 harness.require_opengl()
 CMAKE, BUILD, UNITDIR = sys.argv[1:]
 prefix = os.path.join(box, "a prefix")  # With a space, which the unit has to quote.
@@ -122,6 +123,10 @@ with Daemon(*from_unit("ExecStart")) as daemon:
 
     def restarted(name, kwin):
         kwin.wait_for_effect()
+        # Without reading the property, which would make the daemon look.
+        with open(os.path.join(box, "monitor.log")) as log:
+            check(f"{name}: the daemon announces that the effect is back",
+                  lambda: (log.seek(0), re.findall("'EffectState': <'([a-z-]+)'>", log.read()))[1][-1:], ["loaded"], timeout=10)
         # A client that was waiting in the socket when KWin started.
         with harness.Panel("panel") as panel, harness.AppWindow("A") as window:
             window.wait_until(lambda: min(look()) > 100, "the panel and the window to appear")
@@ -134,6 +139,8 @@ with Daemon(*from_unit("ExecStart")) as daemon:
             harness.settle(lambda: get("Stage"), 1, timeout=10)
         check(f"{name}: it is the same daemon", lambda: daemon.process.poll(), None, hold=0)
 
+    monitor = harness.Client("monitor", "gdbus", "monitor", "--session", "--dest", SERVICE)
+    time.sleep(1)
     os.kill(first, signal.SIGKILL)
     check("KWin killed: the guard does not wait for the next one in kwinrc", lambda: kwinrc().get("Stage"), "0")
     check("D-Bus says that the effect is not there", lambda: (get("Stage"), get("EffectState")), (0, "unknown"), hold=3)
@@ -154,4 +161,5 @@ with Daemon(*from_unit("ExecStart")) as daemon:
             restarted("restarted by the wrapper", kwin)
             kwin.process.kill()
             kwin.process.wait()
+    monitor.__exit__()
 harness.finish()

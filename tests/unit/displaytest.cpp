@@ -126,7 +126,8 @@ void DisplayTest::testLies_data()
     QTest::addColumn<int>("value");
     QTest::addColumn<bool>("fixSums");
     // Inside the first extension, which starts at 128: 130 is the length of the section, 133 its first data block.
-    QTest::newRow("wrong checksum") << 160 << 0x55 << false;
+    QTest::newRow("wrong checksum of the section") << 160 << 0x55 << false;
+    QTest::newRow("wrong checksum of the extension") << 255 << 0x55 << false;
     QTest::newRow("section longer than the extension") << 130 << 0xff << true;
     QTest::newRow("section that reaches the checksum") << 130 << 0x7a << true;
     QTest::newRow("data block longer than the section") << 135 << 0xff << true;

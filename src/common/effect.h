@@ -7,7 +7,6 @@
 
 #include <KConfig>
 
-#include <QDBusPendingCall>
 #include <QVariantMap>
 
 #include <memory>
@@ -47,11 +46,11 @@ inline const QString s_group = QStringLiteral("Effect-oledcare");
 /** Writes the parameters that are different, and returns whether there was any. KWin does not notice by itself. */
 bool write(const QVariantMap &parameters);
 
-/** Makes KWin read the parameters again. Nothing happens if the effect is not loaded, nor if KWin is not running. */
-QDBusPendingCall reconfigure();
-
-/** Like reconfigure(), for when nobody needs to know when it is done: there will be no answer to wake up for. */
-void tick();
+/**
+ * Makes the effect read the parameters again, and look at the clock. Nothing happens if it is not loaded, nor if KWin is not
+ * running: it also reads them when it loads. Asks for no answer, which would only wake up the daemon.
+ */
+void reconfigure();
 
 /** Deletes every parameter, so that the effect leaves the screens alone. Needs no daemon. Imports the keys before, if needed. */
 bool reset(Settings &settings);

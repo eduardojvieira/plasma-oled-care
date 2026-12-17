@@ -109,12 +109,7 @@ bool write(const QVariantMap &parameters)
     return changed;
 }
 
-QDBusPendingCall reconfigure()
-{
-    return QDBusConnection::sessionBus().asyncCall(effectsMessage(u"reconfigureEffect"_s), s_timeout);
-}
-
-void tick()
+void reconfigure()
 {
     QDBusConnection::sessionBus().send(effectsMessage(u"reconfigureEffect"_s));
 }
@@ -125,8 +120,8 @@ bool reset(Settings &settings)
     const auto config = openConfig();
     config->deleteGroup(s_group);
     const bool written = config->sync();
-    QDBusPendingCall call = reconfigure();
-    call.waitForFinished();
+    // Waits, because the program may be about to end.
+    QDBusConnection::sessionBus().call(effectsMessage(u"reconfigureEffect"_s), QDBus::Block, s_timeout);
     return written;
 }
 
