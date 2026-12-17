@@ -35,8 +35,8 @@ def is_blurred(name, **options):
           describe=f"{BLURRED} at most", **options)
 
 
-def effects(method):
-    return harness.kwin("/Effects", "org.kde.kwin.Effects", method, "s", EFFECT)
+def effects(method, name=EFFECT):
+    return harness.kwin("/Effects", "org.kde.kwin.Effects", method, "s", name)
 
 
 def forced():
@@ -50,6 +50,8 @@ def switch_desktop(number):
                  harness.GLib.Variant("s", desktops[number][1]))
 
 
+if "blur" not in harness.effects_property("loadedEffects"):
+    effects("loadEffect", "blur")  # Without a GPU, KWin only blurs if it is asked to.
 pointer = FakeInput()
 pointer.move(*AWAY)
 configure(EFFECT, Outputs="", PanelDim=1, ShiftStepOverride=44)

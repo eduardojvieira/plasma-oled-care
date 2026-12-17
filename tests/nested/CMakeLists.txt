@@ -77,7 +77,7 @@ foreach(name panel hiding blur idle)
             COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-plasma-${name}.py
             ENVIRONMENT PLASMA=1 SCALE=${scale} "EFFECT=${PROJECT_SOURCE_DIR}/src/effect" ${_plugins}
         )
-        set_tests_properties(nested.plasma.${name}.scale-${scale} PROPERTIES TIMEOUT 400)
+        set_tests_properties(nested.plasma.${name}.scale-${scale} PROPERTIES TIMEOUT 600)
     endforeach()
 endforeach()
 

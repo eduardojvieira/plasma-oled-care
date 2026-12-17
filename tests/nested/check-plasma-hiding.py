@@ -7,6 +7,7 @@ protected again when it comes back, without showing itself at full brightness on
 
 "control" means Outputs is empty: if one of those fails, the problem is in Plasma or in this test, not in the effect.
 """
+import math
 import time
 
 import harness
@@ -20,7 +21,7 @@ harness.require_tools("kwriteconfig6")
 harness.require_opengl()
 EFFECT = harness.effect_id()
 COUNTER = "oledcare-framecounter"
-SLOWER = 5  # KWin then slides the panel in or out in 1 s.
+SLIDE = 0.2  # Seconds that KWin takes to slide a panel in or out.
 
 
 def visible_rows(values):
@@ -39,12 +40,23 @@ def active():
     return harness.is_active(EFFECT)
 
 
-def slide(act, seconds=2.5):
+def slow_down():
+    """Makes the slide last for 10 screenshots, and at least 1 s: without a GPU each one can take half a second."""
+    start = time.monotonic()
+    for _ in range(5):
+        Shot()
+    factor = max(5, math.ceil(10 * (time.monotonic() - start) / 5 / SLIDE))
+    print(f"info: animations {factor} times slower", flush=True)
+    slow_animations(factor)
+    return factor * SLIDE
+
+
+def slide(act):
     """Runs act and watches the panel move. Returns the brightest value, how many positions there were on the way, and
     how many times it appeared or disappeared."""
     act()
     seen = []
-    end = time.monotonic() + seconds
+    end = time.monotonic() + slide_time + 1.5
     while time.monotonic() < end:
         seen.append(column(Shot()))
     heights = [visible_rows(values) for values in seen]
@@ -79,9 +91,9 @@ def away():
 pointer = FakeInput()
 pointer.move(*AWAY)
 configure(EFFECT, Outputs="")
-slow_animations(SLOWER)
 with Plasma() as plasma, harness.AppWindow("window", height=150) as window:
     window.wait_until(lambda: Shot().rgb(device(640), device(400))[0] == 255, "the window to appear")
+    slide_time = slow_down()
     away()
     for who, outputs in (("control, ", ""), ("", "Virtual-0")):
         plasma.panel(hiding="none")
