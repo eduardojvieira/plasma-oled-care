@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
 # Runs a command inside an isolated virtual KWin. Never touches the live session.
 #   SCALE=1.5 OUTPUTS=2 EFFECT=dir PLUGINS=dir ./run-nested.sh <command> [args...]
 # EFFECT:  KWin/Effect package to install and load (its metadata Id must be "oledcare-spike").

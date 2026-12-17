@@ -1,3 +1,8 @@
+/*
+    SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
 "use strict";
 
 // Minimal proof that an external process can drive dimming and shift in a scripted effect.

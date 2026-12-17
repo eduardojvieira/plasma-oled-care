@@ -1,3 +1,8 @@
+/*
+    SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
 // Fake Plasma panel: KWin reports it as dock=true thanks to the layer-shell scope.
 // The black line is exactly one device pixel wide at x=100, to check position and sharpness.
 import QtQuick

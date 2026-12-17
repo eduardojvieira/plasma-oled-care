@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 """Run inside run-nested.sh: drives the JS effect from outside and checks the resulting pixels."""
 import os
 import subprocess

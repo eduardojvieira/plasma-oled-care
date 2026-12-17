@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 """Pixel access to a KWin output through org.kde.KWin.ScreenShot2 (stdlib + PyGObject only)."""
 import os
 import threading

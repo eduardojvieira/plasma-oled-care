@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+# Licensing for files that cannot carry an SPDX header (JSON) and for the documentation.
+# Every other file has its own header. Check with: reuse lint
+version = 1
+
+[[annotations]]
+path = ["**.json", "**.md"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
