@@ -24,7 +24,8 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed git gcc cmake extra-cmake-modules ninja clang \
             qt6-base qt6-declarative kconfig kwin layer-shell-qt dbus python python-gobject \
-            kcoreaddons kwindowsystem libkscreen libepoxy libdrm wayland pkgconf
+            kcoreaddons kwindowsystem libkscreen libepoxy libdrm wayland pkgconf \
+            plasma-workspace plasma-desktop kactivitymanagerd bubblewrap
           # The image ships no machine id, and D-Bus needs one.
           dbus-uuidgen --ensure=/etc/machine-id
 
@@ -49,6 +50,7 @@ jobs:
 
       # There is no GPU here: the nested KWin renders with llvmpipe. A test that cannot run on this machine
       # exits with 77, which ctest reports as skipped, never as passed; the next step lists them.
+      # The ones with a real plasmashell need bwrap, which Docker may not allow.
       - name: Test
         run: ctest --test-dir build --output-on-failure --output-junit junit.xml --parallel "$(nproc)"
 
