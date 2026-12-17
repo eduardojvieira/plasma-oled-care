@@ -1,47 +1,49 @@
+#!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""Run inside run-nested.sh: drives the JS effect from outside and checks the resulting pixels."""
-import os
-import subprocess
-import sys
-import time
+"""Drives a JS effect from outside, as the daemon will, and checks the resulting pixels.
 
+Run inside run-nested.sh with EFFECT=spikes/effect-js, which reads PanelDim, ShiftX and ShiftY.
+"""
+import os
+import sys
+
+import harness
 from screenshot import Shot
 
+harness.sandbox()
+harness.require_tools("kwriteconfig6")
+harness.require_opengl()
+EFFECT = harness.effect_id()
 HERE = os.path.dirname(os.path.abspath(__file__))
 failures = 0
 
 
-def configure(**keys):
-    for key, value in keys.items():
-        subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "Effect-oledcare-spike",
-                        "--key", key, "--", str(value)], check=True)
-    subprocess.run(["qdbus6", "org.kde.KWin", "/Effects", "reconfigureEffect", "oledcare-spike"],
-                   check=True, stdout=subprocess.DEVNULL)
-    time.sleep(0.8)
+def panel_red(shot):
+    return shot.rgb(shot.width // 2, shot.height - 20)[0]
 
 
-def check(name, got, want):
+def dark_pixels(shot):
+    """The black line of dock.qml, one device pixel wide at x=100. Sharp means one pixel, fully black."""
+    y = shot.height - 20
+    return [(x, red) for x in range(90, 110) if (red := shot.rgb(x, y)[0]) < 250]
+
+
+def check(name, measure, want):
     global failures
+    got = harness.settle(lambda: measure(Shot()), want)
     ok = got == want
     failures += not ok
-    print(f"{'ok  ' if ok else 'FAIL'} {name}: got {got}, want {want}")
+    print(f"{'ok  ' if ok else 'FAIL'} {name}: got {got}, want {want}", flush=True)
 
 
-dock = subprocess.Popen(["/usr/lib/qt6/bin/qml", os.path.join(HERE, "dock.qml")], stderr=subprocess.DEVNULL)
-try:
-    time.sleep(2.5)
+with harness.Client("dock", harness.qml_runtime(), os.path.join(HERE, "dock.qml")) as dock:
+    dock.wait_until(lambda: panel_red(Shot()) > 200, "the dock to appear")
     for dim, want in ((1.0, 255), (0.5, 186), (0.2, 122)):
-        configure(PanelDim=dim, ShiftX=0, ShiftY=0)
-        s = Shot()
-        check(f"dim {dim} is applied in linear light", s.rgb(s.width // 2, s.height - 20)[0], want)
+        harness.configure(EFFECT, PanelDim=dim, ShiftX=0, ShiftY=0)
+        check(f"dim {dim} is applied in linear light", panel_red, want)
     for dx in (0, 1, 2, -3):
-        configure(PanelDim=1.0, ShiftX=dx, ShiftY=0)
-        s = Shot()
-        line = [(x, s.rgb(x, s.height - 20)[0]) for x in range(90, 110) if s.rgb(x, s.height - 20)[0] < 250]
-        check(f"shift {dx} device px stays sharp", line, [(100 + dx, 0)])
-finally:
-    dock.terminate()
-    dock.wait()
+        harness.configure(EFFECT, PanelDim=1.0, ShiftX=dx, ShiftY=0)
+        check(f"shift {dx} device px stays sharp", dark_pixels, [(100 + dx, 0)])
 sys.exit(1 if failures else 0)

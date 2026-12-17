@@ -4,27 +4,170 @@
 #
 # Runs a command inside an isolated virtual KWin. Never touches the live session.
 #   SCALE=1.5 OUTPUTS=2 EFFECT=dir PLUGINS=dir ./run-nested.sh <command> [args...]
-# EFFECT:  KWin/Effect package to install and load (its metadata Id must be "oledcare-spike").
-# PLUGINS: extra QT_PLUGIN_PATH, for C++ effects in kwin/effects/plugins/.
+#
+# EFFECT     KWin/Effect package to install and load.
+# EFFECT_ID  Its plugin id. Defaults to KPlugin.Id in $EFFECT/metadata.json.
+# PLUGINS    Extra QT_PLUGIN_PATH, for C++ effects in kwin/effects/plugins/.
+# SCALE, WIDTH, HEIGHT, OUTPUTS  The virtual outputs (1, 1280, 800, 1).
+# KWIN_LOG   KWin's output. Defaults to a file in the sandbox; its tail is printed when something fails.
+#
+# OLEDCARE_NESTED_TAG  Groups sandboxes for leftovers.sh (default "manual"); ctest sets one per build tree.
+#
+# The command gets OLEDCARE_NESTED_BOX (the sandbox), OLEDCARE_EFFECT_ID and OLEDCARE_KWIN_PID.
+# Exit status: the command's; 77 (ctest SKIP_RETURN_CODE) if this machine cannot run nested tests;
+# 1 if a process outlived the session.
+#
+# Only an allowlist of variables reaches the sandbox, which has its own HOME, XDG directories and session bus.
+# Each run is independent, so several can run in parallel. Every process started in the sandbox inherits
+# OLEDCARE_NESTED_BOX, and KWin's socket is named after it: that is how leftovers.sh finds survivors.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-if [[ "${1:-}" != "--inside" ]]; then
-    box="$(mktemp -d)"; trap 'rm -rf "$box"' EXIT
-    mkdir -p "$box"/{rt,cfg,cache,data/kwin/effects}; chmod 700 "$box/rt"
-    [[ -n "${EFFECT:-}" ]] && cp -r "$EFFECT" "$box/data/kwin/effects/oledcare-spike"
+
+skip() {
+    echo "SKIP: $*" >&2
+    exit 77
+}
+
+# Drops entries under $HOME, such as ~/.config/kdedefaults, from a colon-separated search path.
+without_home() {
+    local dir kept=()
+    local IFS=:
+    for dir in $1; do
+        if [[ -n "$dir" && "$dir" != "$HOME" && "$dir" != "$HOME"/* ]]; then
+            kept+=("$dir")
+        fi
+    done
+    echo "${kept[*]}"
+}
+
+if [[ "${1:-}" != --inside ]]; then
+    if (($# == 0)); then
+        echo "usage: $0 <command> [args...]" >&2
+        exit 2
+    fi
+    for tool in kwin_wayland dbus-run-session dbus-send python3 "$1"; do
+        command -v "$tool" >/dev/null || skip "$tool is not installed"
+    done
+
+    effect_id="${EFFECT_ID:-}"
+    if [[ -n "${EFFECT:-}" && -z "$effect_id" ]]; then
+        effect_id="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["KPlugin"]["Id"])' "$EFFECT/metadata.json")"
+    fi
+
+    # The tag groups sandboxes, so that ctest can look for leftovers of its own runs only.
+    tag="${OLEDCARE_NESTED_TAG:-manual}"
+    if [[ ! "$tag" =~ ^[A-Za-z0-9_-]+$ ]]; then
+        echo "OLEDCARE_NESTED_TAG may only contain letters, digits, '_' and '-'" >&2
+        exit 2
+    fi
+    box="$(mktemp -d "${TMPDIR:-/tmp}/oledcare-nested.$tag.XXXXXX")"
+    finish() {
+        local status=$?
+        # dbus-run-session stops its bus and KWin's clients die with KWin: anything still running escaped.
+        if ! "$here/leftovers.sh" "$tag" "${box##*.}"; then
+            if ((status == 0 || status == 77)); then
+                status=1
+            fi
+        fi
+        rm -rf "$box"
+        exit "$status"
+    }
+    trap finish EXIT
+    trap 'exit 129' HUP
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+
+    mkdir -p "$box"/{home,rt,cfg,cache,state,data/kwin/effects}
+    chmod 700 "$box/rt"
+    if [[ -n "${EFFECT:-}" ]]; then
+        cp -r "$EFFECT" "$box/data/kwin/effects/$effect_id"
+    fi
+
+    # Variables such as DBUS_SESSION_BUS_ADDRESS, WAYLAND_DISPLAY, QT_WAYLAND_RECONNECT or SESSION_MANAGER
+    # would tie the sandbox to the live session, so only these get through.
+    pass=()
+    while read -r name; do
+        case "$name" in
+        PATH | LANG | LANGUAGE | LC_* | TERM | TZ | TMPDIR | USER | LOGNAME | LD_LIBRARY_PATH | GI_TYPELIB_PATH | \
+            QML_IMPORT_PATH | QML2_IMPORT_PATH | QML_RUNTIME | PYTHONPATH | __GL* | __EGL* | __NV* | LIBGL_* | \
+            MESA_* | GALLIUM_* | VK_* | KWIN_* | *SAN_OPTIONS | OLEDCARE_*)
+            pass+=("$name=${!name}")
+            ;;
+        esac
+    done < <(compgen -e)
+    for name in XDG_DATA_DIRS XDG_CONFIG_DIRS; do
+        if [[ -n "${!name:-}" ]]; then
+            pass+=("$name=$(without_home "${!name}")")
+        fi
+    done
+
     # The environment must be isolated BEFORE dbus-run-session, or activated services join the real session.
-    env -u WAYLAND_DISPLAY -u DISPLAY -u DBUS_SESSION_BUS_ADDRESS \
-        XDG_RUNTIME_DIR="$box/rt" XDG_CONFIG_HOME="$box/cfg" XDG_CACHE_HOME="$box/cache" XDG_DATA_HOME="$box/data" \
+    # Without a GPU KWin renders with llvmpipe and, being software, refuses to load animated effects such as
+    # scripted ones. Forcing them lets the tests run anywhere; with a GPU it changes nothing. Overridable.
+    status=0
+    env -i KWIN_EFFECTS_FORCE_ANIMATIONS=1 "${pass[@]}" \
+        HOME="$box/home" XDG_RUNTIME_DIR="$box/rt" XDG_CONFIG_HOME="$box/cfg" XDG_CACHE_HOME="$box/cache" \
+        XDG_STATE_HOME="$box/state" XDG_DATA_HOME="$box/data" \
         QT_PLUGIN_PATH="${PLUGINS:-}" QT_NO_XDG_DESKTOP_PORTAL=1 QT_FORCE_STDERR_LOGGING=1 \
-        KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 KWIN_LOG="${KWIN_LOG:-$box/kwin.log}" \
-        dbus-run-session -- "$here/run-nested.sh" --inside "$@"
-    exit
+        KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 KWIN_LOG="${KWIN_LOG:-$box/kwin.log}" PYTHONDONTWRITEBYTECODE=1 \
+        WIDTH="${WIDTH:-1280}" HEIGHT="${HEIGHT:-800}" SCALE="${SCALE:-1}" OUTPUTS="${OUTPUTS:-1}" \
+        OLEDCARE_NESTED_BOX="$box" OLEDCARE_NESTED_TAG="$tag" OLEDCARE_EFFECT_ID="$effect_id" \
+        dbus-run-session -- "$here/run-nested.sh" --inside "$@" || status=$?
+    exit "$status"
 fi
 shift
-kwin_wayland --virtual --width "${WIDTH:-1280}" --height "${HEIGHT:-800}" --scale "${SCALE:-1}" \
-    --output-count "${OUTPUTS:-1}" --no-lockscreen --no-global-shortcuts --no-kactivities \
-    --socket nested >"$KWIN_LOG" 2>&1 &
-kwin=$!; trap 'kill $kwin 2>/dev/null || true; wait $kwin 2>/dev/null || true' EXIT
-for _ in $(seq 50); do qdbus6 org.kde.KWin /Effects loadedEffects >/dev/null 2>&1 && break; sleep 0.1; done
-export WAYLAND_DISPLAY=nested QT_QPA_PLATFORM=wayland
-"$@"
+
+show_kwin_log() {
+    echo "--- last lines of $KWIN_LOG" >&2
+    tail -n 30 "$KWIN_LOG" >&2 || true
+}
+fail() {
+    echo "FAIL: $*" >&2
+    show_kwin_log
+    exit 1
+}
+# kill -0 also succeeds on a zombie, and KWin stays one until it is waited for.
+running() {
+    grep -qs '^State:[[:space:]]*[^Z]' "/proc/$1/status"
+}
+
+# Named after the sandbox: KWin's environment is unreadable, so leftovers.sh recognises it by this argument.
+socket="${OLEDCARE_NESTED_BOX##*/}"
+kwin_wayland --virtual --width "$WIDTH" --height "$HEIGHT" --scale "$SCALE" --output-count "$OUTPUTS" \
+    --no-lockscreen --no-global-shortcuts --no-kactivities --socket "$socket" >"$KWIN_LOG" 2>&1 &
+kwin=$!
+stop_kwin() {
+    kill "$kwin" 2>/dev/null || true
+    for _ in $(seq 50); do
+        running "$kwin" || break
+        sleep 0.1
+    done
+    kill -KILL "$kwin" 2>/dev/null || true
+    wait "$kwin" 2>/dev/null || true
+}
+trap stop_kwin EXIT
+
+kwin_call() {
+    dbus-send --session --print-reply=literal --dest=org.kde.KWin "$@" 2>/dev/null
+}
+ready() {
+    if [[ -n "$OLEDCARE_EFFECT_ID" ]]; then
+        [[ "$(kwin_call /Effects org.kde.kwin.Effects.isEffectLoaded "string:$OLEDCARE_EFFECT_ID")" == *true ]]
+    else
+        kwin_call /Effects org.freedesktop.DBus.Properties.Get string:org.kde.kwin.Effects string:loadedEffects >/dev/null
+    fi
+}
+deadline=$((SECONDS + 30))
+until ready; do
+    running "$kwin" || fail "kwin_wayland exited while starting"
+    ((SECONDS < deadline)) || fail "KWin not ready after 30 s${OLEDCARE_EFFECT_ID:+: effect $OLEDCARE_EFFECT_ID did not load}"
+    sleep 0.1
+done
+
+export WAYLAND_DISPLAY="$socket" QT_QPA_PLATFORM=wayland OLEDCARE_KWIN_PID="$kwin"
+status=0
+"$@" || status=$?
+if ((status != 0 && status != 77)); then
+    show_kwin_log
+fi
+exit "$status"
