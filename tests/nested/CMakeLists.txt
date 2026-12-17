@@ -84,6 +84,22 @@ foreach(name panel hiding blur guard idle)
     endforeach()
 endforeach()
 
+# The daemon and oledcarectl, with the effect. Takes the same arguments as oledcare_add_effect_test().
+function(oledcare_add_daemon_test name)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "ENVIRONMENT")
+    oledcare_add_nested_test(daemon${name}
+        COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-daemon${name}.py
+        ENVIRONMENT "EFFECT=${PROJECT_SOURCE_DIR}/src/effect" "OLEDCARE_BIN=$<TARGET_FILE_DIR:oledcared>" ${arg_ENVIRONMENT}
+    )
+endfunction()
+
+set(_plugins "")
+if(TARGET framecounter)
+    set(_plugins PLUGINS=${OLEDCARE_TEST_PLUGINS})
+endif()
+oledcare_add_daemon_test("" ENVIRONMENT OUTPUTS=2)
+oledcare_add_daemon_test(-guard ENVIRONMENT ${_plugins})
+
 # Installs the effect into a temporary prefix and loads it from there.
 oledcare_add_nested_test(install
     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-install.py ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR} ${KDE_INSTALL_DATADIR}

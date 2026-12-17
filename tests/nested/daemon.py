@@ -1,0 +1,102 @@
+# SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+"""The real oledcared and oledcarectl inside the nested KWin. Needs OLEDCARE_BIN, the directory with both."""
+import os
+import subprocess
+import sys
+
+import harness
+
+SERVICE, PATH, INTERFACE = "org.plasmaoledcare.Daemon", "/Daemon", "org.plasmaoledcare.Daemon1"
+AGENT, AGENT_PATH = "org.kde.Solid.PowerManagement.PolicyAgent", "/org/kde/Solid/PowerManagement/PolicyAgent"
+HERE = os.path.dirname(os.path.abspath(__file__))
+SYSFS = os.path.join(harness.sandbox(), "drm")
+EFFECT = "oledcare"
+
+
+def program(name):
+    directory = os.environ.get("OLEDCARE_BIN")
+    if not directory:
+        sys.exit("OLEDCARE_BIN must be the directory of oledcared and oledcarectl")
+    return os.path.join(directory, name)
+
+
+def has_owner(name):
+    return harness.call("org.freedesktop.DBus", "/", "org.freedesktop.DBus", "NameHasOwner", "s", name)[0]
+
+
+def connect_monitor(connector, edid):
+    """What the kernel would show in /sys/class/drm. edid is a file of tests/unit/edid, or None without a monitor."""
+    path = os.path.join(SYSFS, f"card9-{connector}")
+    os.makedirs(path, exist_ok=True)
+    data = b""
+    if edid:
+        with open(os.path.join(HERE, "..", "unit", "edid", f"{edid}.bin"), "rb") as file:
+            data = file.read()
+    with open(os.path.join(path, "edid"), "wb") as file:
+        file.write(data)
+
+
+def settings(group="General", **keys):
+    """Writes plasmaoledcarerc as another program would, telling the daemon."""
+    for key, value in keys.items():
+        subprocess.run(["kwriteconfig6", "--notify", "--file", "plasmaoledcarerc", "--group", group, "--key", key, "--",
+                        str(value)], check=True)
+
+
+def kwinrc():
+    """The parameters of the effect."""
+    group, found = False, {}
+    try:
+        with open(os.path.join(os.environ["XDG_CONFIG_HOME"], "kwinrc")) as file:
+            lines = file.read().splitlines()
+    except FileNotFoundError:
+        return {}
+    for line in lines:
+        if line.startswith("["):
+            group = line == f"[Effect-{EFFECT}]"
+        elif group and "=" in line:
+            key, value = line.split("=", 1)
+            found[key] = value
+    return found
+
+
+def get(name):
+    return harness.call(SERVICE, PATH, "org.freedesktop.DBus.Properties", "Get", "ss", INTERFACE, name)[0]
+
+
+def method(name, signature="", *args):
+    return harness.call(SERVICE, PATH, INTERFACE, name, signature, *args)
+
+
+def ctl(*args):
+    """Runs oledcarectl, and returns its exit status and everything it printed."""
+    run = subprocess.run([program("oledcarectl"), *args], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         timeout=30, env={**os.environ, "OLEDCARE_SYSFS_DRM": SYSFS, "LANGUAGE": "en"})
+    return run.returncode, run.stdout
+
+
+class Daemon(harness.Client):
+    def __init__(self):
+        os.makedirs(SYSFS, exist_ok=True)
+        super().__init__("oledcared", program("oledcared"), OLEDCARE_SYSFS_DRM=SYSFS,
+                         QT_LOGGING_RULES="org.plasmaoledcare.debug=true")
+        self.wait_until(lambda: has_owner(SERVICE), "oledcared to appear on the bus")
+
+    def kill(self):
+        self.process.kill()
+        self.process.wait()
+
+
+class PolicyAgent(harness.Client):
+    """A PowerDevil that knows of these inhibitors, each one what it inhibits: "idle", "sleep" or "sleep:idle"."""
+
+    def __init__(self, *active, blocked=()):
+        super().__init__("policyagent", sys.executable, os.path.join(HERE, "policyagent.py"))
+        self.wait_until(lambda: has_owner(AGENT), "the fake PowerDevil to appear on the bus")
+        self.set(*active, blocked=blocked)
+
+    def set(self, *active, blocked=()):
+        entries = [[(what, "player", "Playing", "block", 0) for what in kinds] for kinds in (active, blocked)]
+        harness.call(AGENT, AGENT_PATH, "org.plasmaoledcare.Test", "Set", "a(ssssu)a(ssssu)", *entries)
