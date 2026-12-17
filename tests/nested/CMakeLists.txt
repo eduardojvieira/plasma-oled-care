@@ -64,6 +64,22 @@ else()
     oledcare_add_effect_test(idle)
 endif()
 
+# The same with the panel of a real plasmashell, which can hide, float and be translucent. Skipped without plasmashell
+# or without a bwrap that works.
+foreach(name panel hiding idle)
+    foreach(scale 1 1.5)
+        set(_plugins "")
+        if(TARGET framecounter)
+            set(_plugins PLUGINS=${OLEDCARE_TEST_PLUGINS})
+        endif()
+        oledcare_add_nested_test(plasma.${name}.scale-${scale}
+            COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-plasma-${name}.py
+            ENVIRONMENT PLASMA=1 SCALE=${scale} "EFFECT=${PROJECT_SOURCE_DIR}/src/effect" ${_plugins}
+        )
+        set_tests_properties(nested.plasma.${name}.scale-${scale} PROPERTIES TIMEOUT 400)
+    endforeach()
+endforeach()
+
 # Installs the effect into a temporary prefix and loads it from there.
 oledcare_add_nested_test(install
     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-install.py ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR} ${KDE_INSTALL_DATADIR}

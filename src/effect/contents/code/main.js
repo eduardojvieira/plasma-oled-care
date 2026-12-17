@@ -13,9 +13,16 @@
 // An animation that is not needed is cancelled, never kept at 1.0: live animations block direct scanout.
 
 const MAX_AMPLITUDE = 8; // The clickable area does not move with the panel.
+const SLIDE_OUT = 250; // ms. A little more than what KWin's slidingpopups takes to slide a panel out.
 
 let config = {};
-// window -> { hovered, dim: { id, factor, startsAt } or null, shift: { id, x, y, scale } or null }
+// window -> {
+//     shown: whether it was on the screen the last time that refresh() looked,
+//     hovered,
+//     dim: { id, factor, startsAt } or null,
+//     shift: { id, x, y, scale } or null,
+//     leaving: { ids, until } of the animations that go with a panel while it slides out, or null,
+// }
 const managed = new Map();
 
 function clamp(value, low, high) {
@@ -146,7 +153,8 @@ function repaint(window) {
 
 // Sets the brightness with a fade. Several brightness animations on a window multiply each other, so letting the
 // old one play backwards while the new one starts from 1.0 gives a continuous fade, whatever state it was in.
-function dim(window, state, factor, delay) {
+// A window that has just appeared is dimmed at once: with a fade, it would show itself at full brightness first.
+function dim(window, state, factor, delay, atOnce) {
     if ((state.dim ? state.dim.factor : 1) === factor) {
         return;
     }
@@ -165,6 +173,9 @@ function dim(window, state, factor, delay) {
             keepAlive: false,
             animations: [{ type: Effect.Brightness, to: factor }],
         });
+        if (atOnce) {
+            complete(id);
+        }
         state.dim = { id: id, factor: factor, startsAt: Date.now() + delay };
     }
 }
@@ -196,6 +207,7 @@ function shift(window, state, x, y) {
 
 function release(window, state) {
     state.hovered = false;
+    endLeaving(window, state);
     if (state.dim) {
         cancel(state.dim.id);
         state.dim = null;
@@ -204,11 +216,47 @@ function release(window, state) {
     shift(window, state, 0, 0);
 }
 
-function updateHover(window, state, pos) {
+// KWin goes on drawing a hidden window while it has animations, so a panel that hides cannot keep its own. But
+// slidingpopups is still sliding it out, and without them it would do so at full brightness. These ones replace them, and
+// end when slidingpopups does, which is when it clears the blur role, or by themselves if it is not animating the panel.
+function leave(window, state) {
+    const animations = [];
+    if (state.dim && Date.now() >= state.dim.startsAt) {
+        animations.push({ type: Effect.Brightness, from: state.dim.factor, to: state.dim.factor });
+    }
+    if (state.shift) {
+        const offset = { value1: state.shift.x / state.shift.scale, value2: state.shift.y / state.shift.scale };
+        animations.push({ type: Effect.Translation, from: offset, to: offset });
+    }
+    for (const animation of [state.dim, state.shift]) {
+        if (animation) {
+            cancel(animation.id);
+        }
+    }
+    state.dim = null;
+    state.shift = null;
+    if (animations.length > 0) {
+        const duration = Math.max(1, animationTime(SLIDE_OUT));
+        const ids = animate({ window: window, duration: duration, keepAlive: false, animations: animations });
+        state.leaving = { ids: ids, until: Date.now() + duration };
+    }
+    repaint(window);
+}
+
+function endLeaving(window, state) {
+    if (state.leaving) {
+        const ids = state.leaving.ids;
+        state.leaving = null;
+        ids.forEach(id => cancel(id));
+        repaint(window);
+    }
+}
+
+function updateHover(window, state, pos, appears) {
     const hovered = config.hoverRestore && contains(window, pos);
     const left = state.hovered && !hovered;
     state.hovered = hovered;
-    dim(window, state, hovered ? 1 : config.panelDim, left && config.hoverRestore ? config.hoverLeaveDelay : 0);
+    dim(window, state, hovered ? 1 : config.panelDim, left && config.hoverRestore ? config.hoverLeaveDelay : 0, appears);
 }
 
 function refresh() {
@@ -223,17 +271,28 @@ function refresh() {
         }
         const name = window.screen.name;
         const listed = config.outputs.includes(name);
-        if (listed && (config.prioritizeFullScreen ? covered.size > 0 : covered.has(name))) {
+        const released = listed && (config.prioritizeFullScreen ? covered.size > 0 : covered.has(name));
+        const shown = isShown(window) && !released;
+        const appears = shown && !state.shown;
+        state.shown = shown;
+        if (released) {
             release(window, state);
-        } else if (window.dock && listed && isShown(window)) {
-            updateHover(window, state, effects.cursorPos);
+        } else if (window.dock && !shown) {
+            state.hovered = false;
+            if (state.dim || state.shift) {
+                leave(window, state);
+            }
+        } else if (window.dock && listed) {
+            endLeaving(window, state);
+            updateHover(window, state, effects.cursorPos, appears);
             const offset = shiftOf(window, screens);
             shift(window, state, offset.x, offset.y);
         } else {
+            endLeaving(window, state);
             state.hovered = false;
-            const unfocused = config.targetMode && listed && isShown(window) && window.normalWindow
+            const unfocused = config.targetMode && listed && shown && window.normalWindow
                 && !window.fullScreen && !belongsToActiveWindow(window);
-            dim(window, state, unfocused ? config.targetDim : 1, 0);
+            dim(window, state, unfocused ? config.targetDim : 1, 0, appears);
             shift(window, state, 0, 0);
         }
     }
@@ -241,20 +300,28 @@ function refresh() {
 
 // ---- Events ----
 
-function manage(window) {
+function manage(window, isNew) {
     if (!window.dock && !window.normalWindow) {
         return; // Menus, tooltips, notifications and the desktop.
     }
-    managed.set(window, { hovered: false, dim: null, shift: null });
+    managed.set(window, {
+        shown: !isNew && isShown(window),
+        hovered: false,
+        dim: null,
+        shift: null,
+        leaving: null,
+    });
     window.windowFrameGeometryChanged.connect(refresh);
     window.windowFullScreenChanged.connect(refresh);
+    // Together with the global signals below, everything that isShown() depends on.
+    window.windowHiddenChanged.connect(refresh);
     window.windowDesktopsChanged.connect(refresh);
     window.minimizedChanged.connect(refresh);
 }
 
-effects.stackingOrder.forEach(manage);
+effects.stackingOrder.forEach(window => manage(window, false));
 effects.windowAdded.connect(window => {
-    manage(window);
+    manage(window, true);
     refresh();
 });
 effects.windowClosed.connect(window => {
@@ -265,8 +332,21 @@ effects.mouseChanged.connect(pos => {
     for (const [window, state] of managed) {
         // refresh() looks after everything else. This runs on every movement of the pointer, so keep it short.
         if ((window.dock && state.dim) || state.hovered) {
-            updateHover(window, state, pos);
+            updateHover(window, state, pos, false);
         }
+    }
+});
+effects.windowDataChanged.connect((window, role) => {
+    const state = managed.get(window);
+    if (role === Effect.WindowForceBlurRole && state && state.leaving && !window.data(role)) {
+        endLeaving(window, state);
+    }
+});
+effect.animationEnded.connect(window => {
+    const state = managed.get(window);
+    // KWin does not tell which animation it was: it may also be the fade of the pointer.
+    if (state && state.leaving && Date.now() >= state.leaving.until) {
+        state.leaving = null;
     }
 });
 effects.windowActivated.connect(refresh);
