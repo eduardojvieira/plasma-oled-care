@@ -22,6 +22,7 @@ let config = {};
 //     dim: { id, factor, startsAt } or null,
 //     shift: { id, x, y, scale } or null,
 //     leaving: { ids, until } of the animations that go with a panel while it slides out, or null,
+//     forcesBlur: whether this effect has set WindowForceBlurRole,
 // }
 const managed = new Map();
 
@@ -180,9 +181,18 @@ function dim(window, state, factor, delay, atOnce) {
     }
 }
 
+// KWin does not blur what is behind a window that is being moved, unless this role is set.
+function forceBlur(window, state, force) {
+    if (state.forcesBlur !== force) {
+        state.forcesBlur = force;
+        window.setData(Effect.WindowForceBlurRole, force ? true : null);
+    }
+}
+
 // x and y are whole device pixels, so that the text stays sharp, but KWin expects logical ones.
 // Jumps without a transition: one pixel goes unnoticed, and the positions in between would be blurred.
 function shift(window, state, x, y) {
+    forceBlur(window, state, x !== 0 || y !== 0);
     const scale = window.screen.devicePixelRatio;
     const now = state.shift || { x: 0, y: 0, scale: scale };
     if (now.x === x && now.y === y && now.scale === scale) {
@@ -248,6 +258,7 @@ function endLeaving(window, state) {
         const ids = state.leaving.ids;
         state.leaving = null;
         ids.forEach(id => cancel(id));
+        forceBlur(window, state, false);
         repaint(window);
     }
 }
@@ -310,6 +321,8 @@ function manage(window, isNew) {
         dim: null,
         shift: null,
         leaving: null,
+        // A script cannot clean up when it is unloaded: this may be left from the last time.
+        forcesBlur: !isNew && window.dock && Boolean(window.data(Effect.WindowForceBlurRole)),
     });
     window.windowFrameGeometryChanged.connect(refresh);
     window.windowFullScreenChanged.connect(refresh);
@@ -336,10 +349,16 @@ effects.mouseChanged.connect(pos => {
         }
     }
 });
+// Other effects set the role while they move a window and clear it at the end, without looking who else needs it.
 effects.windowDataChanged.connect((window, role) => {
     const state = managed.get(window);
-    if (role === Effect.WindowForceBlurRole && state && state.leaving && !window.data(role)) {
+    if (role !== Effect.WindowForceBlurRole || !state || window.data(role)) {
+        return;
+    }
+    if (state.leaving) {
         endLeaving(window, state);
+    } else if (state.forcesBlur) {
+        window.setData(role, true);
     }
 });
 effect.animationEnded.connect(window => {
@@ -347,6 +366,7 @@ effect.animationEnded.connect(window => {
     // KWin does not tell which animation it was: it may also be the fade of the pointer.
     if (state && state.leaving && Date.now() >= state.leaving.until) {
         state.leaving = null;
+        forceBlur(window, state, false);
     }
 });
 effects.windowActivated.connect(refresh);

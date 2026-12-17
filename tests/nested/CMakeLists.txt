@@ -66,7 +66,7 @@ endif()
 
 # The same with the panel of a real plasmashell, which can hide, float and be translucent. Skipped without plasmashell
 # or without a bwrap that works.
-foreach(name panel hiding idle)
+foreach(name panel hiding blur idle)
     foreach(scale 1 1.5)
         set(_plugins "")
         if(TARGET framecounter)
