@@ -48,6 +48,7 @@ private Q_SLOTS:
     void testOrderOfLayers();
     void testLies_data();
     void testLies();
+    void testCorruptBase();
     void testTruncated();
     void testGarbage();
     void testUnprintableText();
@@ -155,6 +156,25 @@ void DisplayTest::testLies()
     const auto edid = parse(data);
     QVERIFY(edid); // The base block is still good.
     QCOMPARE(edid->declared, PanelType::Unknown);
+}
+
+void DisplayTest::testCorruptBase()
+{
+    const QByteArray good = fixture(u"oled-declared-atna60hu02.bin"_s);
+    QByteArray header = good;
+    header[0] = 1;
+    fixChecksum(header, 0);
+    QByteArray checksum = good;
+    checksum[60] = char(checksum[60] + 1);
+    for (const QByteArray &data : {header, checksum, QByteArray(384, '\0'), QByteArray(384, '\xff')}) {
+        QVERIFY(!parse(data));
+        // It still is the same display every time, so the user can say what it is.
+        const Connector connector{.name = u"DP-1"_s, .edid = data};
+        const Display display = Display::detect(connector, PanelType::Unknown, PanelDatabase::builtIn());
+        QCOMPARE(display.type, PanelType::Unknown);
+        QCOMPARE(display.label, u"DP-1"_s);
+        QCOMPARE(display.id, connector.displayId());
+    }
 }
 
 void DisplayTest::testTruncated()
