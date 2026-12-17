@@ -49,6 +49,18 @@ with harness.Panel("panel") as panel, harness.AppWindow("A") as window, Daemon()
     check("a key brings it back", look, NORMAL, timeout=1, hold=0)
     check("and later it is dimmed once more", look, SCREEN)
 
+    # One movement is not like those of a hand: KWin may tell of the next one while the daemon deals with the first.
+    slowest = 0
+    for _ in range(6):
+        harness.settle(look, SCREEN, timeout=10, hold=0)
+        pointer.shake(0.3)
+        start = time.monotonic()
+        get("Stage")
+        slowest = max(slowest, time.monotonic() - start)
+    check("the daemon answers while the pointer moves", lambda: slowest, lambda got: got < 0.5,
+          describe="less than 0.5 s", timeout=0, hold=0)
+    check("and the guard works afterwards", look, SCREEN, timeout=10)
+
     if COUNTER in harness.effects_property("loadedEffects"):
         harness.settle(lambda: (before := frames(), time.sleep(1), frames() - before)[2], 0, timeout=15, hold=0)
         start = frames()

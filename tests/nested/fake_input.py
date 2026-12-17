@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 """Moves the pointer and presses the keys of the nested KWin through org_kde_kwin_fake_input, and never of the live session."""
+import time
+
 from wayland_client import WaylandClient, fixed, string, uint
 
 VERSION = 4  # The last one that adds something used here.
@@ -21,6 +23,14 @@ class FakeInput(WaylandClient):
         """Moves the pointer to logical workspace coordinates, and returns once KWin has processed it."""
         self.send(self._device, POINTER_MOTION_ABSOLUTE, fixed(x) + fixed(y))
         self.roundtrip()
+
+    def shake(self, seconds):
+        """Moves the pointer without pause, but one movement at a time: KWin would treat several together as one."""
+        deadline = time.monotonic() + seconds
+        x = 1000
+        while time.monotonic() < deadline:
+            x = 1000 + (x + 1) % 50
+            self.move(x, 300)
 
     def click(self, button=BTN_LEFT):
         self._press(BUTTON, button)

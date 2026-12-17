@@ -133,8 +133,13 @@ void WaylandSession::tryAgainLater()
 
 void WaylandSession::dispatch()
 {
-    // There is something to read, so this does not wait.
-    if (wl_display_dispatch(m_display) >= 0) {
+    // Not wl_display_dispatch(), which waits for an event that it can deliver: there may be only some for a notification that has
+    // just been destroyed, and then the next one may take hours.
+    bool alive = wl_display_dispatch_pending(m_display) >= 0;
+    if (alive && wl_display_prepare_read(m_display) == 0) {
+        alive = wl_display_read_events(m_display) >= 0 && wl_display_dispatch_pending(m_display) >= 0;
+    }
+    if (alive) {
         flush();
         return;
     }
