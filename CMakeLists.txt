@@ -28,7 +28,10 @@ if(NOT cxx_std_23 IN_LIST CMAKE_CXX_COMPILE_FEATURES)
     message(FATAL_ERROR "${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION} does not support C++23")
 endif()
 
+include(ECMQtDeclareLoggingCategory)
 find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS Core)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(Libdrm REQUIRED IMPORTED_TARGET libdrm)
 
 add_subdirectory(src)
 

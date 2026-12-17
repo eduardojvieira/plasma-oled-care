@@ -10,3 +10,16 @@ path = ["**.json", "**.md"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>"
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# Read from real displays, without their serial numbers: see tests/unit/edid/README.md.
+[[annotations]]
+path = ["tests/unit/edid/*.bin"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "linuxhw/EDID contributors <https://github.com/linuxhw/EDID>"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = ["tests/unit/edid/oled-undeclared-atna60yv02.bin"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"

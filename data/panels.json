@@ -1,0 +1,26 @@
+{
+    "comment": [
+        "Display models known to be OLED that do not declare it, or not always, in their EDID. See docs/SPEC.md, section 5.",
+        "match: a wildcard pattern, compared with the whole product name or text descriptor of the EDID, ignoring case.",
+        "type: oled or lcd. The result is only probable: the user is asked to confirm it.",
+        "Do not add names that a maker uses for both types, such as LG TV SSCR2. edid-decode shows the text of a display."
+    ],
+    "panels": [
+        { "match": "ATNA*", "type": "oled", "models": "Samsung Display panels for laptops" },
+        { "match": "*OLED*", "type": "oled", "models": "Any display with OLED in its name" },
+        { "match": "*AW2725DF", "type": "oled", "models": "Alienware 27" },
+        { "match": "*AW3225QF", "type": "oled", "models": "Alienware 32" },
+        { "match": "*AW3423DW*", "type": "oled", "models": "Alienware 34" },
+        { "match": "PA32UCDM*", "type": "oled", "models": "ASUS ProArt 32" },
+        { "match": "PG27UCDM*", "type": "oled", "models": "ASUS ROG Swift 27" },
+        { "match": "PG27AQDM*", "type": "oled", "models": "ASUS ROG Swift 27" },
+        { "match": "PG32UCDM*", "type": "oled", "models": "ASUS ROG Swift 32" },
+        { "match": "PG34WCDM*", "type": "oled", "models": "ASUS ROG Swift 34" },
+        { "match": "XG27AQDM*", "type": "oled", "models": "ASUS ROG Strix 27" },
+        { "match": "XG27UCDM*", "type": "oled", "models": "ASUS ROG Strix 27" },
+        { "match": "AORUS FO32U2*", "type": "oled", "models": "Gigabyte AORUS 32" },
+        { "match": "AORUS FO48U*", "type": "oled", "models": "Gigabyte AORUS 48" },
+        { "match": "Odyssey G93SC", "type": "oled", "models": "Samsung Odyssey 49" },
+        { "match": "Odyssey G95SC", "type": "oled", "models": "Samsung Odyssey 49" }
+    ]
+}
