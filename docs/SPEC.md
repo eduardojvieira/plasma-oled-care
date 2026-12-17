@@ -228,8 +228,10 @@ Cada fase termina con sus criterios cumplidos y el proyecto utilizable. No se em
 
 CMake + ECM, estructura de carpetas, banco de pruebas en `tests/nested/` a partir de `spikes/`, `clang-format` de KDE y CI.
 
-- [ ] `cmake -B build -G Ninja && cmake --build build && ctest --test-dir build` funciona en un clon limpio.
-- [ ] Las pruebas anidadas se ejecutan con `ctest` sin tocar la sesión real ni dejar procesos.
+- [x] `cmake -B build -G Ninja && cmake --build build && ctest --test-dir build` funciona en un clon limpio.
+- [x] Las pruebas anidadas se ejecutan con `ctest` sin tocar la sesión real ni dejar procesos.
+
+Comprobado el 2026-12-17 en un clon limpio, en serie y con `-j8`, con la GPU y sin ella (llvmpipe). El workflow de CI todavía no se ha ejecutado en GitHub: el repositorio no tiene remoto.
 
 ### Fase 1. Efecto JS
 
