@@ -1,0 +1,9 @@
+{
+    "KPlugin": {
+        "Category": "Tools",
+        "EnabledByDefault": true,
+        "Id": "oledcare-framecounter",
+        "License": "GPL-2.0-or-later",
+        "Name": "OLED Care test frame counter"
+    }
+}

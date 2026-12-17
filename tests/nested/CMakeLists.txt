@@ -31,6 +31,10 @@ function(oledcare_add_nested_test name)
     )
 endfunction()
 
+# A C++ effect for the tests, loaded with PLUGINS=${OLEDCARE_TEST_PLUGINS}.
+set(OLEDCARE_TEST_PLUGINS ${CMAKE_CURRENT_BINARY_DIR}/plugins)
+add_subdirectory(framecounter)
+
 oledcare_add_nested_test(isolation COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-isolation.py)
 
 # RN6: sharp text at every supported scale. Uses the spike effect until phase 1 brings src/effect.

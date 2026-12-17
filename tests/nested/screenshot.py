@@ -47,3 +47,23 @@ class Shot:
         o = y * self._stride + x * 4
         px = self._data[o:o + 3]
         return tuple(reversed(px)) if self._bgr else tuple(px)
+
+
+def cross(shot, x, y):
+    """The white panel under (x, y), from the row and the column through that point.
+
+    Returns its first and last pixel and the position of its black line on each axis, plus the pixels that are
+    neither black nor white. There are none when the panel sits exactly on the device pixel grid.
+    """
+    row = [shot.rgb(i, y)[0] for i in range(shot.width)]
+    column = [shot.rgb(x, i)[0] for i in range(shot.height)]
+    ends, lines, blurred = [], [], []
+    for line in (row, column):
+        white = [i for i, value in enumerate(line) if value == 255]
+        first, last = (white[0], white[-1]) if white else (None, None)
+        ends += [first, last]
+        dark = [i for i in range(first, last) if line[i] == 0] if white else []
+        lines.append(dark[0] if len(dark) == 1 else tuple(dark))
+        blurred += [(i, value) for i, value in enumerate(line) if 0 < value < 255]
+    return {"left": ends[0], "right": ends[1], "top": ends[2], "bottom": ends[3],
+            "line_x": lines[0], "line_y": lines[1], "blurred": blurred}
