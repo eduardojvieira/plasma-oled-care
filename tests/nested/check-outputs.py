@@ -43,11 +43,14 @@ with harness.Panel("first") as first, harness.Panel("second", output=1) as secon
     first.wait_until(lambda: min(reds()) > 100, "both panels to appear")
     check("without configuration, nothing changes", reds, (255, 255), hold=1)
     check("and there are no animations", lambda: harness.is_active(EFFECT), False)
-    before = pixels(1)
     base = line(0)
-
     configure(EFFECT, Outputs="Virtual-0", ShiftStepOverride=0)
     check("only the listed output is dimmed", reds, dimmed(0), describe="(dimmed, 255)")
+
+    # Out of the way: it could cover the pixels of the first panel that show up on its output.
+    second.update(edge="top")
+    check("the second panel moves to the top", lambda: (red(1), Shot("Virtual-1").rgb(600, 20)[0]), (0, 255))
+    before = pixels(1)
     for step in range(0, 48, 4):
         configure(EFFECT, ShiftStepOverride=step)
         check(f"the other output is identical at step {step}", lambda: pixels(1) == before, True, hold=0.05)
@@ -66,6 +69,7 @@ with harness.Panel("first") as first, harness.Panel("second", output=1) as secon
         configure(EFFECT, ShiftStepOverride=step)
         check(f"from there, the other output is identical at step {step}", lambda: pixels(1) == before, True, hold=0.05)
     first.update(edge="bottom")
+    second.update(edge="bottom")
     configure(EFFECT, PanelDim=0.6, ShiftStepOverride=0)
 
     configure(EFFECT, Outputs=" Virtual-1 , Nope-7,")
