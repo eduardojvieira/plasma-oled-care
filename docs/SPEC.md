@@ -248,12 +248,14 @@ Comprobado el 2026-12-17 en un clon limpio, en serie y con `-j8`, con la GPU y s
 
 RF1, RF2, RF3 y RF5, configurables a mano en `kwinrc`.
 
-- [ ] Panel atenuado al factor exacto en luz lineal (tolerancia ±2 de 255).
-- [ ] Hover restaura y, al salir, vuelve a atenuar.
-- [ ] Desplazamiento nítido en las cuatro escalas y con el panel en los cuatro bordes; sin franja en el borde anclado.
-- [ ] Con dos salidas, solo cambia la incluida en `Outputs`.
-- [ ] Con ventana a pantalla completa, el efecto deja de figurar en `activeEffects`.
-- [ ] 0 fotogramas en 10 s de reposo.
+- [x] Panel atenuado al factor exacto en luz lineal (tolerancia ±2 de 255).
+- [x] Hover restaura y, al salir, vuelve a atenuar.
+- [x] Desplazamiento nítido en las cuatro escalas y con el panel en los cuatro bordes; sin franja en el borde anclado.
+- [x] Con dos salidas, solo cambia la incluida en `Outputs`.
+- [x] Con ventana a pantalla completa, el efecto deja de figurar en `activeEffects`.
+- [x] 0 fotogramas en 10 s de reposo.
+
+Comprobado el 2026-12-17 en KWin anidado, con la GPU y sin ella (llvmpipe). Cada prueba se ha visto fallar rompiendo el efecto a propósito. **Sin comprobar**, porque exige hardware real: que cancelar las animaciones recupera el *direct scanout*, y el aspecto del desenfoque, la sombra y el panel flotante al desplazarse.
 
 ### Fase 2. Daemon y CLI
 
