@@ -83,8 +83,8 @@ if [[ "${1:-}" != --inside ]]; then
         cp -r "$EFFECT" "$box/data/kwin/effects/$effect_id"
     fi
 
-    # Variables such as DBUS_SESSION_BUS_ADDRESS, WAYLAND_DISPLAY, QT_WAYLAND_RECONNECT or SESSION_MANAGER
-    # would tie the sandbox to the live session, so only these get through.
+    # Variables such as DBUS_SESSION_BUS_ADDRESS, WAYLAND_DISPLAY or SESSION_MANAGER would tie the sandbox to
+    # the live session, and others such as XDG_CURRENT_DESKTOP change how programs behave: only these get through.
     pass=()
     while read -r name; do
         case "$name" in
@@ -102,8 +102,8 @@ if [[ "${1:-}" != --inside ]]; then
     done
 
     # The environment must be isolated BEFORE dbus-run-session, or activated services join the real session.
-    # Without a GPU KWin renders with llvmpipe and, being software, refuses to load animated effects such as
-    # scripted ones. Forcing them lets the tests run anywhere; with a GPU it changes nothing. Overridable.
+    # Without a GPU KWin renders with llvmpipe, and then loads scripted effects only if animations are forced.
+    # Forcing them lets the tests run anywhere; with a GPU they are on anyway. Overridable.
     status=0
     env -i KWIN_EFFECTS_FORCE_ANIMATIONS=1 "${pass[@]}" \
         HOME="$box/home" XDG_RUNTIME_DIR="$box/rt" XDG_CONFIG_HOME="$box/cfg" XDG_CACHE_HOME="$box/cache" \
