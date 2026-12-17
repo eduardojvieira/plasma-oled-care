@@ -8,7 +8,7 @@
 # EFFECT     KWin/Effect package to install and load.
 # EFFECT_ID  Its plugin id. Defaults to KPlugin.Id in $EFFECT/metadata.json.
 # PLUGINS    Extra QT_PLUGIN_PATH, for C++ effects in kwin/effects/plugins/.
-# SCALE, WIDTH, HEIGHT, OUTPUTS  The virtual outputs (1, 1280, 800, 1).
+# SCALE, WIDTH, HEIGHT, OUTPUTS  The virtual outputs (1, 1280, 800, 1). The size is logical, before scaling.
 # KWIN_LOG   KWin's output. Defaults to a file in the sandbox; its tail is printed when something fails.
 #
 # OLEDCARE_NESTED_TAG  Groups sandboxes for leftovers.sh (default "manual"); ctest sets one per build tree.
@@ -41,6 +41,7 @@ without_home() {
 }
 
 if [[ "${1:-}" != --inside ]]; then
+    SCALE="$(LC_ALL=C printf '%g' "${SCALE:-1}")" # As KWin prints it.
     if (($# == 0)); then
         echo "usage: $0 <command> [args...]" >&2
         exit 2
@@ -110,7 +111,7 @@ if [[ "${1:-}" != --inside ]]; then
         XDG_STATE_HOME="$box/state" XDG_DATA_HOME="$box/data" \
         QT_PLUGIN_PATH="${PLUGINS:-}" QT_NO_XDG_DESKTOP_PORTAL=1 QT_FORCE_STDERR_LOGGING=1 \
         KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 KWIN_LOG="${KWIN_LOG:-$box/kwin.log}" PYTHONDONTWRITEBYTECODE=1 \
-        WIDTH="${WIDTH:-1280}" HEIGHT="${HEIGHT:-800}" SCALE="${SCALE:-1}" OUTPUTS="${OUTPUTS:-1}" \
+        WIDTH="${WIDTH:-1280}" HEIGHT="${HEIGHT:-800}" SCALE="$SCALE" OUTPUTS="${OUTPUTS:-1}" \
         OLEDCARE_NESTED_BOX="$box" OLEDCARE_NESTED_TAG="$tag" OLEDCARE_EFFECT_ID="$effect_id" \
         dbus-run-session -- "$here/run-nested.sh" --inside "$@" || status=$?
     exit "$status"
@@ -130,6 +131,15 @@ fail() {
 running() {
     grep -qs '^State:[[:space:]]*[^Z]' "/proc/$1/status"
 }
+
+# KWin uses --scale only to enlarge the mode, and then picks a scale of its own: 1 for a virtual output. It takes the
+# real one from the configuration it keeps for each output.
+python3 - "$XDG_CONFIG_HOME/kwinoutputconfig.json" "$SCALE" "$OUTPUTS" <<'PYTHON'
+import json, sys
+path, scale, count = sys.argv[1:]
+outputs = [{"connectorName": f"Virtual-{i}", "scale": float(scale)} for i in range(int(count))]
+json.dump([{"name": "outputs", "data": outputs}, {"name": "setups", "data": []}], open(path, "w"))
+PYTHON
 
 # Named after the sandbox: KWin's environment is unreadable, so leftovers.sh recognises it by this argument.
 socket="${OLEDCARE_NESTED_BOX##*/}"
@@ -163,6 +173,10 @@ until ready; do
     ((SECONDS < deadline)) || fail "KWin not ready after 30 s${OLEDCARE_EFFECT_ID:+: effect $OLEDCARE_EFFECT_ID did not load}"
     sleep 0.1
 done
+
+# Without this check, the tests at other scales would pass without testing them.
+scales="$(kwin_call /KWin org.kde.KWin.supportInformation | sed -n 's/^ *Scale: //p' | sort -u)"
+[[ "$scales" == "$SCALE" ]] || fail "asked for outputs at scale $SCALE but KWin uses ${scales//$'\n'/, }"
 
 export WAYLAND_DISPLAY="$socket" QT_QPA_PLATFORM=wayland OLEDCARE_KWIN_PID="$kwin"
 status=0
