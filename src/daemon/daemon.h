@@ -9,6 +9,7 @@
 #include "effect.h"
 #include "guard.h"
 #include "settings.h"
+#include "walltimer.h"
 #include "waylandsession.h"
 
 #include <KConfigWatcher>
@@ -72,9 +73,9 @@ private:
     bool m_connectorsKnown = false;
     QList<OledCare::Display> m_displays;
     OledCare::Effect::State m_effectState = OledCare::Effect::State::Unknown;
-    QTimer m_tick;
+    WallTimer m_tick;
     QTimer m_effectWait;
-    QTimer m_pauseEnd;
+    WallTimer m_pauseEnd;
     qlonglong m_pausedUntil = 0;
     bool m_released = false; ///< Since Reset(), until Resume(): the parameters of the effect are not written.
     QVariantMap m_published;

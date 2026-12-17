@@ -12,7 +12,6 @@
 #include <QDateTime>
 
 #include <algorithm>
-#include <limits>
 
 using namespace OledCare;
 using namespace Qt::StringLiterals;
@@ -34,13 +33,10 @@ Daemon::Daemon(QObject *parent)
     });
 
     // The effect computes the step of the shift from the clock, so a tick has to come just after each change.
-    m_tick.setSingleShot(true);
-    m_tick.setTimerType(Qt::PreciseTimer);
-    connect(&m_tick, &QTimer::timeout, this, &Daemon::tick);
+    connect(&m_tick, &WallTimer::timeout, this, &Daemon::tick);
     m_effectWait.setSingleShot(true);
     connect(&m_effectWait, &QTimer::timeout, this, &Daemon::waitForEffect);
-    m_pauseEnd.setSingleShot(true);
-    connect(&m_pauseEnd, &QTimer::timeout, this, &Daemon::checkPause);
+    connect(&m_pauseEnd, &WallTimer::timeout, this, &Daemon::checkPause);
 
     connect(&m_guard, &Guard::changed, this, &Daemon::update);
     connect(&m_session, &WaylandSession::ready, this, &Daemon::onReady);
@@ -155,8 +151,8 @@ void Daemon::scheduleTick()
         return;
     }
     const std::chrono::milliseconds interval = std::chrono::seconds(m_settings.shiftIntervalSec());
-    const std::chrono::milliseconds now(QDateTime::currentMSecsSinceEpoch());
-    m_tick.start(interval - now % interval + 20ms);
+    const auto now = std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now());
+    m_tick.start(now + (interval - now.time_since_epoch() % interval) + 20ms);
 }
 
 void Daemon::tick()
@@ -234,13 +230,11 @@ void Daemon::checkPause()
 {
     m_pauseEnd.stop();
     if (m_pausedUntil > 0) {
-        const qlonglong left = m_pausedUntil - QDateTime::currentSecsSinceEpoch();
-        if (left <= 0) {
+        if (m_pausedUntil <= QDateTime::currentSecsSinceEpoch()) {
             Resume();
             return;
         }
-        constexpr qlonglong longest = std::numeric_limits<int>::max() / 1000;
-        m_pauseEnd.start(std::chrono::seconds(std::min(left, longest)));
+        m_pauseEnd.start(std::chrono::sys_seconds(std::chrono::seconds(m_pausedUntil)));
     }
     update();
 }
@@ -262,7 +256,9 @@ void Daemon::Reset()
 {
     Pause(0);
     m_released = true;
-    Effect::reset(m_settings);
+    if (!Effect::reset(m_settings)) {
+        sendErrorReply(QDBusError::Failed, u"Could not write kwinrc"_s);
+    }
 }
 
 void Daemon::publish()

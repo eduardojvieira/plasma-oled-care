@@ -7,6 +7,7 @@ target_sources(oledcared PRIVATE
     guard.cpp guard.h
     inhibitions.cpp inhibitions.h
     main.cpp
+    walltimer.cpp walltimer.h
     waylandsession.cpp waylandsession.h
 )
 qt_add_dbus_adaptor(_adaptor ../common/org.plasmaoledcare.Daemon1.xml daemon.h Daemon daemon1adaptor Daemon1Adaptor)
@@ -16,5 +17,5 @@ ecm_add_wayland_client_protocol(oledcared
     BASENAME ext-idle-notify-v1
 )
 target_compile_definitions(oledcared PRIVATE OLEDCARE_VERSION="${PROJECT_VERSION}")
-target_link_libraries(oledcared PRIVATE oledcare_common KF6::CoreAddons Wayland::Client)
+target_link_libraries(oledcared PRIVATE oledcare_common KF6::CoreAddons KF6::I18n Wayland::Client)
 install(TARGETS oledcared DESTINATION ${KDE_INSTALL_LIBEXECDIR} COMPONENT daemon)
