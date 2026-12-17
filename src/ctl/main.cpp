@@ -18,6 +18,7 @@
 #include <QLocale>
 #include <QTextStream>
 
+#include <algorithm>
 #include <limits>
 #include <optional>
 
@@ -77,7 +78,7 @@ QString describeEffect(const QString &state)
     return i18nc("the effect is", "unknown: KWin does not answer");
 }
 
-QString describeStage(const OrgPlasmaoledcareDaemon1Interface &daemon, const QString &effect)
+QString describeStage(const OrgPlasmaoledcareDaemon1Interface &daemon, const QString &effect, const QList<QVariantMap> &displays)
 {
     if (effect != "loaded"_L1) {
         return i18nc("the protection is", "none, because the effect does not work");
@@ -91,6 +92,11 @@ QString describeStage(const OrgPlasmaoledcareDaemon1Interface &daemon, const QSt
     if (daemon.pausedUntil() > 0) {
         const QDateTime end = QDateTime::fromSecsSinceEpoch(daemon.pausedUntil());
         return i18nc("the protection is", "paused until %1", QLocale().toString(end, QLocale::ShortFormat));
+    }
+    if (std::ranges::none_of(displays, [](const QVariantMap &display) {
+            return display[u"type"_s] == u"oled"_s;
+        })) {
+        return i18nc("the protection is", "none, because no display is OLED");
     }
     return daemon.stage() == int(Effect::Stage::Guard) ? i18nc("the protection is", "on, and dimming the screen because nobody is using it")
                                                        : i18nc("the protection is", "on");
@@ -149,11 +155,19 @@ int main(int argc, char **argv)
              "  pause [time]                              Stops for 90s, 15m, 1h... or until resume\n"
              "  resume                                    Ends the pause\n"
              "  reset                                     Brings the screens back to normal"));
-    parser.addHelpOption();
-    parser.addVersionOption();
+    const QCommandLineOption help = parser.addHelpOption();
+    const QCommandLineOption version = parser.addVersionOption();
     parser.addPositionalArgument(u"command"_s, i18n("One of those above."));
     parser.addPositionalArgument(u"arguments"_s, i18n("Those of the command."), u"[arguments...]"_s);
-    parser.process(app);
+    if (!parser.parse(app.arguments())) {
+        return usage(parser.errorText());
+    }
+    if (parser.isSet(help)) {
+        parser.showHelp();
+    }
+    if (parser.isSet(version)) {
+        parser.showVersion();
+    }
     const QStringList arguments = parser.positionalArguments();
     const QString command = arguments.value(0);
     const qsizetype given = arguments.size() - 1;
@@ -175,6 +189,9 @@ int main(int argc, char **argv)
     } else if (!(command == "status"_L1 && given == 0) && !(command == "resume"_L1 && given == 0) && !(command == "set-type"_L1 && given == 2)) {
         return usage(command.isEmpty() ? i18n("A command is missing.") : i18n("Not a command, or with the wrong arguments: %1", arguments.join(u' ')));
     }
+    if (command == "set-type"_L1 && !QStringList{u"oled"_s, u"lcd"_s, u"auto"_s}.contains(arguments[2])) {
+        return usage(i18n("\"%1\" is not a type. Use oled, lcd or auto.", arguments[2]));
+    }
     if (!running) {
         return fail(i18n("The service is not running: nothing is protected. To start it: systemctl --user start oledcared"));
     }
@@ -186,6 +203,9 @@ int main(int argc, char **argv)
         return report(daemon.Resume());
     }
     const QList<QVariantMap> displays = daemon.outputs();
+    if (daemon.lastError().isValid()) {
+        return fail(i18n("The service does not answer: %1", daemon.lastError().message()));
+    }
     if (command == "set-type"_L1) {
         for (const QVariantMap &display : displays) {
             if (display[u"connector"_s] == arguments[1] || display[u"uuid"_s] == arguments[1]) {
@@ -195,7 +215,7 @@ int main(int argc, char **argv)
         return fail(i18n("There is no display \"%1\". See: oledcarectl status", arguments[1]));
     }
     const QString effect = daemon.effectState();
-    print(i18n("Protection: %1", describeStage(daemon, effect)));
+    print(i18n("Protection: %1", describeStage(daemon, effect, displays)));
     print(i18n("Effect: %1", describeEffect(effect)));
     printDisplays(displays);
     return effect == "loaded"_L1 ? 0 : 1;

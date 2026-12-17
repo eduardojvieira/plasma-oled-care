@@ -5,6 +5,7 @@
 """The daemon: detection, configuration, D-Bus, oledcarectl and the pause. Needs OUTPUTS=2."""
 import os
 import re
+import signal
 import subprocess
 import time
 
@@ -50,6 +51,17 @@ with harness.Panel("panel") as first, harness.Panel("second", output=1) as secon
     check("without the daemon, oledcarectl says so", lambda: ctl("status")[0], 1)
     check("and does not start it", lambda: has_owner(SERVICE), False)
     before = kwinrc()
+
+    def started_with(argument):
+        try:
+            return subprocess.run([program("oledcared"), argument], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                  timeout=5).returncode
+        except subprocess.TimeoutExpired:
+            return "it runs"
+
+    check("the daemon does not start by asking for its help, nor with what it does not understand",
+          lambda: [started_with(argument) for argument in ("--help", "--version", "--nonsense", "status")], [0, 0, 2, 2], hold=0)
+    check("nor does it write anything", kwinrc, before)
     with Daemon():
         check("the effect is loaded", lambda: get("EffectState"), "loaded")
         check("the types come from the keys in kwinrc and from the database", types,
@@ -70,6 +82,9 @@ with harness.Panel("panel") as first, harness.Panel("second", output=1) as secon
         check("oledcarectl corrects the type", lambda: ctl("set-type", "Virtual-0", "lcd")[0], 0)
         check("that one is no longer protected", lambda: (panel(0), panel(1)), (255, gray(0.5)))
         check("D-Bus says it too", types, {"Virtual-0": ("lcd", "user", True), "Virtual-1": ("oled", "database", False)})
+        ctl("set-type", "Virtual-1", "lcd")
+        check("without OLED displays, it does not say that it protects", lambda: "no display is OLED" in ctl("status")[1], True)
+        ctl("set-type", "Virtual-1", "auto")
         uuid = next(output["uuid"] for output in get("Outputs") if output["connector"] == "Virtual-0")
         method("SetOutputType", "ss", uuid, "auto")
         check("auto forgets what the user said", types,
@@ -77,9 +92,10 @@ with harness.Panel("panel") as first, harness.Panel("second", output=1) as secon
         check("an unknown type is refused", lambda: refused("SetOutputType", "ss", uuid, "plasma"), True)
         check("an unknown display is refused", lambda: refused("SetOutputType", "ss", "nothing", "oled"), True)
         check("oledcarectl refuses them too",
-              lambda: (ctl("set-type", "Virtual-0", "plasma")[0], ctl("set-type", "DP-9", "oled")[0]), (1, 1))
+              lambda: (ctl("set-type", "Virtual-0", "plasma")[0], ctl("set-type", "DP-9", "oled")[0]), (2, 1))
         check("and what it does not understand",
-              lambda: [ctl(*args)[0] for args in ((), ("dance",), ("pause", "soon"), ("pause", "0m"), ("status", "now"))], [2] * 5)
+              lambda: [ctl(*args)[0] for args in ((), ("dance",), ("pause", "soon"), ("pause", "0m"), ("pause", "-5m"),
+                                                  ("status", "now"), ("--nonsense",))], [2] * 7)
         ctl("set-type", uuid, "oled")
         check("the uuid is also accepted", lambda: panel(0), gray(0.5))
 
@@ -132,7 +148,19 @@ with harness.Panel("panel") as first, harness.Panel("second", output=1) as secon
         check("nor does it come back by itself", lambda: (panel(0), kwinrc()), (255, {}), hold=1)
         ctl("resume")
         check("until it is resumed", panel, gray(0.6))
+
+        config = os.path.join(os.environ["XDG_CONFIG_HOME"], "kwinrc")
+        os.chmod(config, 0o444)
+        failed = ctl("reset")
+        os.chmod(config, 0o600)
+        check("a reset that cannot write says so", lambda: (failed[0], "Could not write kwinrc" in failed[1]), (1, True), hold=0)
+        ctl("resume")
         owner = pid()
+        os.kill(owner, signal.SIGSTOP)
+        silent = ctl("status")
+        os.kill(owner, signal.SIGCONT)
+        check("a daemon that hangs is not blamed on KWin", lambda: (silent[0], "service does not answer" in silent[1]),
+              (1, True), hold=0)
         check("it is always the same daemon", pid, owner)
     check("it stops without leaving anything", lambda: (panel(0), kwinrc()), (255, {}))
 
@@ -141,4 +169,13 @@ with harness.Panel("panel") as first, harness.Panel("second", output=1) as secon
     with Daemon():
         check("what is written later in kwinrc does not count", panel, gray(0.6))
         check("and what the user said is remembered", lambda: types()["Virtual-0"], ("oled", "user", True))
+
+    with Daemon("env", f"LD_PRELOAD={os.environ['OLEDCARE_SUSPENDED_CLOCK']}", program("oledcared")):
+        check("before a pause on a machine that sleeps", panel, gray(0.6))
+        ctl("pause", "5s")
+        start = time.monotonic()
+        check("the pause", lambda: get("Stage"), 2, hold=0)
+        check("ends on time", lambda: get("Stage"), 0, timeout=15, hold=0)
+        check("also if the machine sleeps meanwhile", lambda: time.monotonic() - start, lambda got: 3 < got < 8,
+              describe="about 5 s", timeout=0, hold=0)
 harness.finish()
