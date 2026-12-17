@@ -4,6 +4,7 @@
 find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS Test)
 include(ECMAddTests)
 
+ecm_add_test(settingstest.cpp TEST_NAME unit.settings LINK_LIBRARIES oledcare_common Qt6::Test)
 ecm_add_test(displaytest.cpp TEST_NAME unit.display LINK_LIBRARIES oledcare_common Qt6::Test)
 
 # An EDID comes from the display: a corrupt one must not make anything read where it should not. The sanitizers only see

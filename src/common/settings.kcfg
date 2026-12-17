@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+    SPDX-License-Identifier: GPL-2.0-or-later
+-->
+<!--
+    What the user wants, in plasmaoledcarerc. The daemon turns it into the parameters of the effect.
+    What is said about each display is in the groups [Displays][<id>], which cannot be described here.
+-->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile arg="true"/>
+  <group name="General">
+    <entry name="Enabled" type="Bool"><default>true</default></entry>
+    <!-- Whether the keys that the user wrote by hand in kwinrc [Effect-oledcare] are already here. -->
+    <entry name="EffectKeysImported" type="Bool"><default>false</default></entry>
+  </group>
+  <group name="Guard">
+    <entry name="GuardEnabled" type="Bool"><default>true</default></entry>
+    <entry name="GuardTimeoutSec" type="Int"><default>300</default><min>1</min><max>86400</max></entry>
+  </group>
+  <!-- These have the same names and meaning in the effect. -->
+  <group name="Effect">
+    <entry name="PanelDim" type="Double"><default>0.6</default><min>0</min><max>1</max></entry>
+    <entry name="TargetDim" type="Double"><default>0.5</default><min>0</min><max>1</max></entry>
+    <entry name="GuardPanelDim" type="Double"><default>0.2</default><min>0</min><max>1</max></entry>
+    <entry name="GuardScreenDim" type="Double"><default>0.7</default><min>0</min><max>1</max></entry>
+    <entry name="HoverRestore" type="Bool"><default>true</default></entry>
+    <entry name="HoverLeaveDelayMs" type="Int"><default>1500</default><min>0</min><max>60000</max></entry>
+    <entry name="FadeMs" type="Int"><default>150</default><min>1</min><max>10000</max></entry>
+    <entry name="ShiftEnabled" type="Bool"><default>true</default></entry>
+    <entry name="ShiftAmplitude" type="Int"><default>4</default><min>0</min><max>8</max></entry>
+    <entry name="ShiftIntervalSec" type="Int"><default>180</default><min>1</min><max>86400</max></entry>
+    <entry name="TargetMode" type="Bool"><default>false</default></entry>
+    <entry name="PrioritizeFullScreen" type="Bool"><default>false</default></entry>
+  </group>
+</kcfg>

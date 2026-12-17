@@ -3,7 +3,7 @@
 
 cmake_minimum_required(VERSION 3.25)
 
-project(plasma-oled-care VERSION 0.0.1 LANGUAGES CXX)
+project(plasma-oled-care VERSION 0.0.1 LANGUAGES C CXX)
 
 # Provisional floors. Only Qt 6.12, KF 6.33 and Plasma 6.8.4 are verified; CI must confirm Plasma 6.6 (SPEC D8).
 set(QT_MIN_VERSION "6.8.0")
@@ -29,9 +29,16 @@ if(NOT cxx_std_23 IN_LIST CMAKE_CXX_COMPILE_FEATURES)
 endif()
 
 include(ECMQtDeclareLoggingCategory)
-find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS Core)
+find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS Core DBus)
+find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS Config CoreAddons I18n)
+find_package(Wayland 1.18 REQUIRED COMPONENTS Client)
+find_package(WaylandScanner REQUIRED)
+find_package(WaylandProtocols 1.43 REQUIRED) # The first one with version 2 of ext-idle-notify-v1.
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(Libdrm REQUIRED IMPORTED_TARGET libdrm)
+
+# Warn only about what was already deprecated in the oldest supported version.
+add_compile_definitions(KF_DEPRECATED_WARNINGS_SINCE=0x060000)
 
 add_subdirectory(src)
 
