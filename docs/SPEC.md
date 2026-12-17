@@ -97,14 +97,19 @@ El burn-in no se repara por software. Se retrasa de tres formas, y todo el produ
 - El paso del desplazamiento se calcula en el efecto con `Date.now()` e intervalo, así un tic no escribe en disco.
 - El esquema `contents/config/main.xml` es obligatorio. Sin él, `readConfig` devuelve siempre el valor por defecto.
 
-| Clave en `[Effect-oledcare]` | Tipo | Significado |
-|---|---|---|
-| `Outputs` | String | Conectores OLED separados por comas, p. ej. `eDP-1,DP-2`. Vacío: no actuar |
-| `Stage` | Int | 0 activo, 1 guardia estática, 2 en pausa |
-| `PanelDim`, `GuardPanelDim`, `GuardScreenDim`, `TargetDim` | Double | Factor de luz lineal, 1.0 = sin cambio |
-| `HoverRestore`, `TargetMode`, `ShiftEnabled` | Bool | Activadores |
-| `ShiftAmplitude`, `ShiftIntervalSec`, `FadeMs`, `HoverLeaveDelayMs` | Int | Parámetros |
-| `ShiftStepOverride` | Int | -1 normal; >= 0 fija el paso, para pruebas |
+| Clave en `[Effect-oledcare]` | Tipo | Por defecto | Significado |
+|---|---|---|---|
+| `Outputs` | String | vacío | Conectores OLED separados por comas, p. ej. `eDP-1,DP-2`. Vacío: no actuar |
+| `PanelDim`, `TargetDim` | Double | 0.6, 0.5 | Factor de luz lineal entre 0 y 1; 1.0 = sin cambio |
+| `HoverRestore`, `ShiftEnabled`, `TargetMode` | Bool | sí, sí, no | Activadores |
+| `FadeMs`, `HoverLeaveDelayMs` | Int | 150, 1500 | Duración de todos los fundidos y espera al salir del panel |
+| `ShiftAmplitude`, `ShiftIntervalSec` | Int | 4, 180 | Píxeles de dispositivo (máximo 8) y segundos por paso |
+| `ShiftStepOverride` | Int | -1 | -1 normal; >= 0 fija el paso, para pruebas |
+| `PrioritizeFullScreen` | Bool | no | "Priorizar rendimiento en juegos" (RF5) |
+| `Stage` | Int | 0 | Fase 2. 0 activo, 1 guardia estática, 2 en pausa |
+| `GuardPanelDim`, `GuardScreenDim` | Double | 0.2, 0.7 | Fase 2. Factores de la guardia estática (RF4) |
+
+El esquema del efecto solo declara las claves que ya lee. `FadeMs` es literal: no lo escala la velocidad de animación de Plasma, porque el daemon ya entrega parámetros resueltos.
 
 ### API D-Bus
 
@@ -145,21 +150,26 @@ Los valores por defecto son decisiones de diseño, no resultados medidos. Deben 
 ### RF1. Atenuado de paneles
 
 - Aplica `Effect.Brightness` persistente a las ventanas `dock` de las salidas OLED. Por defecto `0.6`.
-- Al entrar el puntero en el panel, brillo completo en 150 ms. Al salir, vuelve a atenuarse tras 1500 ms (`delay` de la animación).
+- Al entrar el puntero en el panel, brillo completo en 150 ms. Al salir, vuelve a atenuarse tras 1500 ms (`delay` de la animación). Volver antes lo cancela.
+- Con el puntero quieto sobre el panel, sigue a brillo completo. De ese caso se ocupa la guardia estática (RF4).
 - Los menús y ventanas emergentes del panel no se atenúan.
 
 ### RF2. Desplazamiento de paneles
 
-- `Effect.Translation` en **píxeles de dispositivo enteros**. No se divide por la escala: eso emborrona el texto.
-- Recorre en serpentina la rejilla de desplazamientos y vuelve por el mismo camino, así cada paso mueve 1 px en un eje.
+- Desplazamientos de **píxeles de dispositivo enteros**, sin transición: las posiciones intermedias emborronan el texto. `Effect.Translation` espera píxeles lógicos, así que el efecto divide por la escala de la salida.
 - Amplitud 4 px e intervalo 180 s por defecto.
 - En el eje perpendicular al borde de pantalla donde está anclado, el panel solo se mueve **hacia fuera**, para no dejar una franja de fondo. Recortar hasta 4 px es aceptable.
+- A lo largo del borde se mueve en los dos sentidos. Un panel de lado a lado descubre por eso hasta 4 px de fondo en uno de sus **extremos**: es inevitable si se desplaza.
+- El panel no se asoma a una pantalla contigua: hacia ese lado no se mueve. KWin dibujaría ahí la parte que sobresale.
+- Recorre en serpentina la rejilla de desplazamientos y vuelve por el mismo camino, así cada paso mueve 1 px en un eje. Con amplitud `A`, el paso 0 es `(-A, 0)` (a lo largo, hacia fuera); cada fila recorre de `-A` a `A` y la siguiente, un píxel más afuera, vuelve. Con `A = 4` son 45 posiciones y 88 pasos: unas 4 h 24 min por ciclo.
+- Paso = `floor(segundos desde 1970 / ShiftIntervalSec)`. Sin daemon, el panel solo avanza cuando algo llama a `reconfigureEffect` o cambia una ventana.
 - El área de clic no se mueve. Con 4 px físicos es imperceptible; por eso la amplitud máxima es 8.
 
 ### RF3. Target mode
 
 - Atenúa las ventanas normales sin foco en salidas OLED. Desactivado por defecto; factor `0.5`.
 - No atenúa los diálogos de la ventana activa ni las ventanas a pantalla completa.
+- En Wayland KWin clasifica los diálogos como ventanas normales, así que se reconocen por su ventana madre (`transientFor`). Si el foco está en un diálogo, su ventana madre sí se atenúa.
 
 ### RF4. Guardia estática
 
@@ -172,8 +182,9 @@ Los valores por defecto son decisiones de diseño, no resultados medidos. Deben 
 ### RF5. Pantalla completa
 
 - Con una ventana a pantalla completa visible, el efecto **cancela** todas sus animaciones en esa salida; no basta con poner el factor a 1.0.
+- "Visible" significa por encima de los paneles. Si pierde el foco, KWin la coloca debajo: el panel vuelve a verse y recupera su protección. Tampoco cuenta minimizada, en otro escritorio virtual o al mostrar el escritorio.
 - Motivo: un efecto scripted con animaciones vivas bloquea el *direct scanout*, lo que perjudica latencia y consumo.
-- Si hay otra salida OLED con panel visible, se mantiene su protección salvo que el usuario active "Priorizar rendimiento en juegos".
+- Si hay otra salida OLED con panel visible, se mantiene su protección salvo que el usuario active "Priorizar rendimiento en juegos" (`PrioritizeFullScreen`): entonces una ventana a pantalla completa en cualquier salida cancela todo.
 
 ### RF6. Auditoría de ajustes
 
@@ -210,12 +221,12 @@ Desde el applet, la CLI y un atajo global: 15 min, 1 h o hasta reanudar. Pensado
 
 | ID | Requisito | Cómo se comprueba |
 |---|---|---|
-| RN1 | 0 fotogramas extra en reposo, fuera de las transiciones y del repintado único de RF8 | Contador de fotogramas en KWin anidado |
+| RN1 | 0 fotogramas extra en reposo, fuera de las transiciones y del repintado único de RF8 | `tests/nested/check-idle.py`, con un contador de fotogramas |
 | RN2 | El daemon despierta como mucho 1 vez por intervalo de desplazamiento | `strace -c` o `powertop` durante 10 min |
 | RN3 | Muestreo < 2 ms de CPU en el hilo de KWin a 3840x2400 | Temporizador interno, en GPU integrada |
 | RN4 | Si el daemon muere, la pantalla se restaura | `ExecStopPost=oledcarectl reset`; prueba con `kill -9` |
 | RN5 | Si KWin se reinicia, el estado se reaplica | Vigilar `org.kde.KWin` en D-Bus |
-| RN6 | Texto nítido a escalas 1, 1.25, 1.5 y 2 | `tests/nested/check-js.py` |
+| RN6 | Texto nítido a escalas 1, 1.25, 1.5 y 2 | `tests/nested/check-panel.py` y `check-rescale.py` |
 | RN7 | Sin red, sin telemetría y sin root | Revisión y `systemd-analyze --user security` |
 | RN8 | Desinstalar no deja claves ni efectos cargados | Prueba de empaquetado |
 | RN9 | Interfaz traducible con ki18n; inglés y español desde la 1.0 | Revisión |
@@ -226,7 +237,7 @@ Cada fase termina con sus criterios cumplidos y el proyecto utilizable. No se em
 
 ### Fase 0. Esqueleto
 
-CMake + ECM, estructura de carpetas, banco de pruebas en `tests/nested/` a partir de `spikes/`, `clang-format` de KDE y CI.
+CMake + ECM, estructura de carpetas, banco de pruebas en `tests/nested/` a partir de las pruebas de concepto, `clang-format` de KDE y CI.
 
 - [x] `cmake -B build -G Ninja && cmake --build build && ctest --test-dir build` funciona en un clon limpio.
 - [x] Las pruebas anidadas se ejecutan con `ctest` sin tocar la sesión real ni dejar procesos.
@@ -251,6 +262,9 @@ Detección completa, guardia estática (RF4), ritmo, pausa, API D-Bus, `oledcare
 - [ ] Pruebas unitarias de detección con EDID reales: OLED declarado, OLED sin declarar (`ATNA60YV02`), LCD y EDID corrupto.
 - [ ] La guardia salta con un inhibidor activo y se restaura con la entrada.
 - [ ] `kill -9` al daemon deja la pantalla normal; reiniciar KWin reaplica el estado.
+- [ ] Sin aceleración gráfica, el daemon detecta que KWin no carga el efecto y lo publica en la API D-Bus y en `oledcarectl`.
+
+KWin no carga efectos scripted cuando compone por software (llvmpipe), y no avisa: la composición sigue activa y el efecto figura en la lista. La señal es que `org.kde.kwin.Effects.isEffectSupported("oledcare")` devuelve `false`. La prueba puede ocultar `/dev/dri` al KWin anidado y definir `KWIN_EFFECTS_FORCE_ANIMATIONS=0`.
 
 ### Fase 3. Interfaz
 
@@ -259,6 +273,7 @@ KCM, applet, auditoría (RF6) y notificación de confirmación.
 - [ ] Todo lo que hace la CLI se puede hacer desde el KCM, y los cambios se ven al momento.
 - [ ] Ningún arreglo se aplica sin pulsarlo, y cada uno indica qué cambia.
 - [ ] Utilizable solo con teclado y con lector de pantalla.
+- [ ] Sin aceleración gráfica, el KCM explica que la protección no puede actuar y por qué, en lugar de mostrarla como activa.
 
 ### Fase 4. Publicación 1.0
 
@@ -300,7 +315,7 @@ src/common/      detección, configuración, modelos
 tests/unit/      Qt Test
 tests/nested/    pruebas en KWin virtual
 packaging/       arch, rpm, deb
-spikes/          pruebas de concepto; se borra al cerrar la fase 1
+spikes/          solo effect-cpp, prueba de concepto del muestreo; se borra al cerrar la fase 5
 ```
 
 ## 10. Riesgos
@@ -309,6 +324,7 @@ spikes/          pruebas de concepto; se borra al cerrar la fase 1
 |---|---|
 | El *scanout* bloqueado perjudica a juegos (confirmado en el binario, no medido en pantalla) | RF5 y verificación en hardware en la fase 4 |
 | El desenfoque o la sombra del panel no acompañan al desplazamiento | Comprobación visual en la fase 1; si falla, limitar la amplitud |
+| Sin aceleración gráfica (máquina virtual, driver ausente) KWin no carga el efecto, y no hay ningún aviso: el usuario se cree protegido | El daemon lo detecta (fase 2) y la interfaz lo explica (fase 3) |
 | Conflicto con otros efectos que cambian el brillo, como `diminactive` | Detectarlo y avisar en el KCM |
 | La API de efectos cambia en Plasma futuras | El núcleo usa solo API scripted; CI contra la versión estable y la de desarrollo |
 | Falso positivo al detectar un LCD | Solo se pierde algo de brillo en el panel; se corrige con un clic |

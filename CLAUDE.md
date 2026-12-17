@@ -29,7 +29,7 @@ Formato: `cmake --build build --target clang-format`. Al configurar, ECM genera 
 Las pruebas anidadas también funcionan sin CMake:
 
 ```bash
-cd tests/nested && SCALE=1.5 EFFECT=../../spikes/effect-js ./run-nested.sh ./check-js.py
+cd tests/nested && SCALE=1.5 EFFECT=../../src/effect ./run-nested.sh ./check-panel.py
 ```
 
 `run-nested.sh` acepta `SCALE`, `WIDTH`, `HEIGHT`, `OUTPUTS`, `EFFECT`, `EFFECT_ID`, `PLUGINS`, `KWIN_LOG` y `OLEDCARE_NESTED_TAG`.
@@ -38,6 +38,10 @@ cd tests/nested && SCALE=1.5 EFFECT=../../spikes/effect-js ./run-nested.sh ./che
 - Código 77: la prueba se omite porque falta algo en la máquina. ctest la muestra como *Skipped*, nunca como superada.
 - `nested.leftovers` corre al final y falla si sobrevivió algún proceso de las cajas de ese build.
 - Las pruebas en Python llaman a `harness.sandbox()`, que se niega a correr fuera de la caja.
+- `fake_input.py` mueve el puntero del KWin anidado y se niega a usar otro socket. **Nunca inyectes entrada en la sesión real.**
+- `panel.qml` y `window.qml` son un panel y una ventana de mentira que la prueba cambia en vivo con `update()`.
+- Una captura compone la escena y oculta que falte un repintado. Lo que deba llegar solo a la pantalla se comprueba en `check-idle.py`, que cuenta fotogramas.
+- `check-idle.py` necesita las cabeceras de KWin para compilar el contador; sin ellas se omite.
 - La CI (`.github/workflows/ci.yml`) no tiene GPU: KWin usa llvmpipe y las pruebas corren igual.
 
 ## Lo que no es obvio de KWin
@@ -46,7 +50,11 @@ Comprobado en KWin 6.8.4. Los detalles están en RESEARCH.md.
 
 - Un efecto scripted **no tiene temporizadores ni `callDBus`**. El ritmo llega desde fuera con `reconfigureEffect`, que emite `effect.configChanged`.
 - `effect.readConfig()` devuelve siempre el valor por defecto si falta `contents/config/main.xml`.
-- `Effect.Translation` usa **píxeles de dispositivo**. Usa enteros y no dividas por la escala.
+- `Effect.Translation` usa **píxeles lógicos**. Calcula enteros de dispositivo y divídelos por la escala, o el texto sale borroso.
+- `cancel()` y `redirect()` no repintan: llama a `effects.addRepaint()`.
+- Lo que sobresale de una pantalla se dibuja en la contigua.
+- `kwin_wayland --scale` no cambia la escala de la salida virtual, solo su tamaño. `run-nested.sh` la fija en `kwinoutputconfig.json` y la comprueba.
+- En Wayland los diálogos son `normalWindow`. Usa `transientFor()`.
 - `Effect.Brightness` actúa en luz lineal: 0.5 sobre blanco da 186, no 128.
 - Un efecto scripted con animaciones vivas bloquea el *direct scanout*. Para liberarlo hay que cancelarlas, no ponerlas a 1.0.
 - En C++, `ScreenPrePaintData::paint` llega vacío. El daño real está en `deviceRegion` de `paintScreen()`, y cubre ventanas enteras.

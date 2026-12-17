@@ -13,8 +13,8 @@ Las pruebas corren en un KWin virtual aislado (`tests/nested/run-nested.sh`), qu
 | Pregunta | Resultado | Consecuencia |
 |---|---|---|
 | ¿Puede un efecto JS atenuar el panel de forma persistente? | Sí. Factores 1.0, 0.5 y 0.2 dan 255, 186 y 122 sobre blanco | Opera en luz lineal, proporcional a la emisión |
-| ¿Puede desplazarlo sin emborronar? | Sí, con enteros, a escalas 1, 1.25, 1.5 y 2 (28 de 28 comprobaciones) | `Translation` usa píxeles de dispositivo |
-| ¿Y si se divide por la escala? | La línea de 1 px se reparte en dos grises | No convertir a lógicos |
+| ¿Puede desplazarlo sin emborronar? | Sí, a escalas 1, 1.25, 1.5 y 2, si el desplazamiento es entero en píxeles de dispositivo | Dividir por la escala: `Translation` usa píxeles **lógicos** |
+| ¿Y si no se divide por la escala? | A escala 2, pedir 1 mueve 2 px; a 1.5, la línea de 1 px se reparte en grises | Ver la corrección de abajo |
 | ¿Cuesta fotogramas en reposo? | 0 fotogramas por intervalo de 2 s una vez estable | RN1 es alcanzable |
 | ¿Tiene temporizadores el JS? | No: `QTimer`, `Timer`, `setTimeout`, `setInterval` y `callDBus` no existen | Hace falta un daemon |
 | ¿Puede un proceso externo dirigirlo en vivo? | Sí, con `kwriteconfig6` + `reconfigureEffect` | Contrato daemon → efecto |
@@ -36,6 +36,32 @@ Otros datos comprobados en el sistema:
 - `BackendOutput::deviceOffset` está documentado en su cabecera para las franjas negras al duplicar pantalla, y el protocolo `kde_output_management_v2` (v22) no lo expone.
 - `kwin_wayland` se instala con `cap_sys_nice=ep`, así que el kernel oculta su `/proc/PID/environ` incluso a su propio usuario.
 - Con GPU, el backend virtual rechaza `KWIN_COMPOSE=Q`: escribe que va a salir, pero el proceso sigue vivo sin registrarse en D-Bus.
+
+### Corrección: la escala de las primeras pruebas
+
+Hasta la fase 1, este documento decía que `Translation` usaba píxeles de dispositivo y que dividir por la escala emborronaba. Era falso. `kwin_wayland --virtual --scale 1.5` solo agranda el modo y deja la salida a escala 1, así que aquellas pruebas "a cuatro escalas" corrieron todas a escala 1. Ahora `run-nested.sh` fija la escala en `kwinoutputconfig.json`, y se niega a seguir si KWin no informa de la escala pedida.
+
+### Medido en la fase 1
+
+| Pregunta | Resultado | Consecuencia |
+|---|---|---|
+| ¿Llega `effects.mouseChanged` a un efecto scripted? | Sí, en cada movimiento y clic, con posición lógica, posición anterior y botones. Comprobado con `org_kde_kwin_fake_input` | RF1 y RF4 son viables |
+| ¿Se repinta solo al llamar a `redirect()` o `cancel()`? | No: 0 fotogramas, y la animación sigue viva hasta que otra cosa repinte. `set()` sí repinta | El efecto llama a `effects.addRepaint()` |
+| ¿Se notaría en las pruebas con capturas? | No: cada captura compone la escena y lo oculta | `check-idle.py` cuenta fotogramas sin hacer capturas |
+| ¿Cuesta fotogramas el `delay` de una animación? | No, 0 durante la espera | El retardo de 1500 ms no necesita temporizador |
+| ¿Cómo se combinan dos animaciones de brillo? | Se multiplican | Un fundido nuevo puede empezar mientras el anterior vuelve a 1.0, sin saltos |
+| ¿Termina sola `redirect(id, Effect.Backward)`? | Sí, y desaparece de `activeEffects` | Restaurar no deja animaciones vivas |
+| ¿Sirve `duration: 0`? | No aplica nada | Mínimo 1 ms |
+| ¿Se recorta un panel desplazado en el límite de su pantalla? | No: 4 px del panel aparecen en la pantalla contigua | El efecto no lo mueve hacia ese lado |
+| ¿Dónde queda una ventana a pantalla completa sin foco? | Debajo de los paneles | RF5 mira el orden de apilado |
+| ¿Qué tipo tienen los diálogos en Wayland? | `normalWindow`; `dialog` es `false` | Se reconocen con `transientFor()` |
+| ¿Cambia `visible` al mostrar el escritorio? | No; cambia `hiddenByShowDesktop` | Se miran las dos |
+| ¿Puede un efecto listar las salidas? | No existe `effects.screens` | Se deducen de las ventanas: el escritorio pone una en cada salida |
+| ¿Encuentra KWin un efecto recién instalado sin reiniciar? | Sí, con `loadEffect`; en los primeros 20 s tras arrancar usa una lista guardada | Instalar no exige cerrar la sesión |
+| ¿Cómo se detecta que falta aceleración? | `isEffectSupported("oledcare")` devuelve `false` con la composición activa | Requisito de la fase 2 |
+
+Las capturas de pantalla incluyen el atenuado y el desplazamiento.
+
 ## 3. Qué hace ASUS
 
 **Portátiles (MyASUS)**, según [ASUS](https://www.asus.com/us/content/3-biggest-oled-display-concerns-and-how-asus-resolves-them/) y su [blog](https://www.asus.com/us/blog/3-things-to-know-before-buying-an-oled-laptop/):
@@ -65,7 +91,7 @@ Los valores numéricos del SPEC son, por tanto, decisiones propias y no copias d
 
 Hueco que cubre este proyecto: una solución única para Plasma que detecta el OLED, atenúa, desplaza, vigila la inactividad y se configura desde Preferencias. No se encontró ninguna propuesta de KDE equivalente, aunque la búsqueda no cubrió bien su gestor de errores.
 
-Antes de la fase 1 conviene leer el código de `kwin-effects-oled-paneldim`. Su licencia MIT permite reutilizarlo con atribución.
+El código de `kwin-effects-oled-paneldim` se leyó antes de la fase 1. Usa la misma técnica, `Brightness` persistente y `mouseChanged`, pero mantiene la animación a 1.0 con el puntero encima y no tiene en cuenta la pantalla completa. No se ha reutilizado su código.
 
 ## 5. Burn-in: qué se sabe
 
