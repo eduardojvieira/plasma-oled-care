@@ -64,21 +64,24 @@ QString describeEffect(const QString &state)
         return i18nc("the effect is", "working");
     }
     if (state == "not-installed"_L1) {
-        return i18nc("the effect is", "not installed: nothing is protected. Install the effect \"oledcare\" for KWin.");
+        return i18nc("the effect is", "not installed. Install the effect \"oledcare\" for KWin.");
     }
     if (state == "not-loaded"_L1) {
-        return i18nc("the effect is", "installed but not enabled: nothing is protected. Enable \"OLED Care\" in System Settings, under Desktop Effects.");
+        return i18nc("the effect is", "installed but not enabled. Enable \"OLED Care\" in System Settings, under Desktop Effects.");
     }
     if (state == "unsupported"_L1) {
         return i18nc("the effect is",
-                     "not supported here: nothing is protected. KWin is not using graphics acceleration, and then it loads no effects "
+                     "not supported here. KWin is not using graphics acceleration, and then it loads no effects "
                      "like this one.");
     }
     return i18nc("the effect is", "unknown: KWin does not answer");
 }
 
-QString describeStage(const OrgPlasmaoledcareDaemon1Interface &daemon)
+QString describeStage(const OrgPlasmaoledcareDaemon1Interface &daemon, const QString &effect)
 {
+    if (effect != "loaded"_L1) {
+        return i18nc("the protection is", "none, because the effect does not work");
+    }
     if (!daemon.enabled()) {
         return i18nc("the protection is", "disabled");
     }
@@ -157,7 +160,7 @@ int main(int argc, char **argv)
 
     QDBusConnection bus = QDBusConnection::sessionBus();
     OrgPlasmaoledcareDaemon1Interface daemon(s_service, u"/Daemon"_s, bus);
-    daemon.setTimeout(10000);
+    daemon.setTimeout(3000); // It answers at once. Longer, and systemd could give up before a reset without it.
     const bool running = bus.interface() && bus.interface()->isServiceRegistered(s_service);
 
     if (command == "reset"_L1 && given == 0) {
@@ -192,7 +195,7 @@ int main(int argc, char **argv)
         return fail(i18n("There is no display \"%1\". See: oledcarectl status", arguments[1]));
     }
     const QString effect = daemon.effectState();
-    print(i18n("Protection: %1", describeStage(daemon)));
+    print(i18n("Protection: %1", describeStage(daemon, effect)));
     print(i18n("Effect: %1", describeEffect(effect)));
     printDisplays(displays);
     return effect == "loaded"_L1 ? 0 : 1;

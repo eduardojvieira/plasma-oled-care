@@ -1,0 +1,224 @@
+# SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+msgid ""
+msgstr ""
+"Project-Id-Version: plasma-oled-care\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-17 15:20-0300\n"
+"PO-Revision-Date: 2026-12-17 15:30-0300\n"
+"Last-Translator: eduardojvieira "
+"<11748124+eduardojvieira@users.noreply.github.com>\n"
+"Language-Team: Spanish\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#: src/ctl/main.cpp:45
+#, kde-format
+msgid "See: oledcarectl --help"
+msgstr "Consulta: oledcarectl --help"
+
+#: src/ctl/main.cpp:64
+#, kde-format
+msgctxt "the effect is"
+msgid "working"
+msgstr "funcionando"
+
+#: src/ctl/main.cpp:67
+#, kde-format
+msgctxt "the effect is"
+msgid "not installed. Install the effect \"oledcare\" for KWin."
+msgstr "no está instalado. Instala el efecto «oledcare» de KWin."
+
+#: src/ctl/main.cpp:70
+#, kde-format
+msgctxt "the effect is"
+msgid ""
+"installed but not enabled. Enable \"OLED Care\" in System Settings, under "
+"Desktop Effects."
+msgstr ""
+"instalado pero sin activar. Activa «OLED Care» en Preferencias del sistema, "
+"en Efectos del escritorio."
+
+#: src/ctl/main.cpp:74
+#, kde-format
+msgctxt "the effect is"
+msgid ""
+"not supported here. KWin is not using graphics acceleration, and then it "
+"loads no effects like this one."
+msgstr ""
+"no admitido en este equipo. KWin no está usando aceleración gráfica, y en "
+"ese caso no carga efectos como este."
+
+#: src/ctl/main.cpp:77
+#, kde-format
+msgctxt "the effect is"
+msgid "unknown: KWin does not answer"
+msgstr "desconocido: KWin no responde"
+
+#: src/ctl/main.cpp:83
+#, kde-format
+msgctxt "the protection is"
+msgid "none, because the effect does not work"
+msgstr "ninguna, porque el efecto no funciona"
+
+#: src/ctl/main.cpp:86
+#, kde-format
+msgctxt "the protection is"
+msgid "disabled"
+msgstr "desactivada"
+
+#: src/ctl/main.cpp:89
+#, kde-format
+msgctxt "the protection is"
+msgid "paused until \"oledcarectl resume\""
+msgstr "en pausa hasta «oledcarectl resume»"
+
+#: src/ctl/main.cpp:93
+#, kde-format
+msgctxt "the protection is"
+msgid "paused until %1"
+msgstr "en pausa hasta %1"
+
+#: src/ctl/main.cpp:95
+#, kde-format
+msgctxt "the protection is"
+msgid "on, and dimming the screen because nobody is using it"
+msgstr "activa, y atenuando la pantalla porque nadie la está usando"
+
+#: src/ctl/main.cpp:96
+#, kde-format
+msgctxt "the protection is"
+msgid "on"
+msgstr "activa"
+
+#: src/ctl/main.cpp:103
+#, kde-format
+msgid "OLED"
+msgstr "OLED"
+
+#: src/ctl/main.cpp:103
+#, kde-format
+msgid "LCD"
+msgstr "LCD"
+
+#: src/ctl/main.cpp:103
+#, kde-format
+msgid "unknown type, not protected"
+msgstr "tipo desconocido, sin proteger"
+
+#: src/ctl/main.cpp:105
+#, kde-format
+msgctxt "connector: model: type"
+msgid "%1: %2: %3"
+msgstr "%1: %2: %3"
+
+#: src/ctl/main.cpp:107
+#, kde-format
+msgid "    If it is OLED: oledcarectl set-type %1 oled"
+msgstr "    Si es OLED: oledcarectl set-type %1 oled"
+
+#: src/ctl/main.cpp:108
+#, kde-format
+msgid "    This is only probable. To confirm it: oledcarectl set-type %1 %2"
+msgstr "    Es solo probable. Para confirmarlo: oledcarectl set-type %1 %2"
+
+#: src/ctl/main.cpp:115
+#, kde-format
+msgid "The service refused: %1"
+msgstr "El servicio lo ha rechazado: %1"
+
+#: src/ctl/main.cpp:122
+#, kde-format
+msgid ""
+"The screens are back to normal. To protect them again: oledcarectl resume"
+msgstr ""
+"Las pantallas han vuelto a la normalidad. Para volver a protegerlas: "
+"oledcarectl resume"
+
+#: src/ctl/main.cpp:127
+#, kde-format
+msgid "Could not write kwinrc."
+msgstr "No se ha podido escribir kwinrc."
+
+#: src/ctl/main.cpp:129
+#, kde-format
+msgid "The screens are back to normal."
+msgstr "Las pantallas han vuelto a la normalidad."
+
+#: src/ctl/main.cpp:145
+#, kde-format
+msgid ""
+"Controls the protection of OLED displays.\n"
+"\n"
+"Commands:\n"
+"  status                                    What is being protected, and "
+"whether it works\n"
+"  set-type <connector> <oled|lcd|auto>      Says what a display is\n"
+"  pause [time]                              Stops for 90s, 15m, 1h... or "
+"until resume\n"
+"  resume                                    Ends the pause\n"
+"  reset                                     Brings the screens back to normal"
+msgstr ""
+"Controla la protección de las pantallas OLED.\n"
+"\n"
+"Órdenes:\n"
+"  status                                    Qué se está protegiendo, y si "
+"funciona\n"
+"  set-type <conector> <oled|lcd|auto>       Indica qué es una pantalla\n"
+"  pause [tiempo]                            Se detiene durante 90s, 15m, "
+"1h... o hasta resume\n"
+"  resume                                    Termina la pausa\n"
+"  reset                                     Devuelve las pantallas a la "
+"normalidad"
+
+#: src/ctl/main.cpp:154
+#, kde-format
+msgid "One of those above."
+msgstr "Una de las de arriba."
+
+#: src/ctl/main.cpp:155
+#, kde-format
+msgid "Those of the command."
+msgstr "Los de la orden."
+
+#: src/ctl/main.cpp:173
+#, kde-format
+msgid "\"%1\" is not a time. Use for example 90s, 15m or 1h."
+msgstr "«%1» no es un tiempo. Usa por ejemplo 90s, 15m o 1h."
+
+#: src/ctl/main.cpp:176
+#, kde-format
+msgid "A command is missing."
+msgstr "Falta una orden."
+
+#: src/ctl/main.cpp:176
+#, kde-format
+msgid "Not a command, or with the wrong arguments: %1"
+msgstr "No es una orden, o sus argumentos no son correctos: %1"
+
+#: src/ctl/main.cpp:179
+#, kde-format
+msgid ""
+"The service is not running: nothing is protected. To start it: systemctl --"
+"user start oledcared"
+msgstr ""
+"El servicio no está en marcha: no hay nada protegido. Para iniciarlo: "
+"systemctl --user start oledcared"
+
+#: src/ctl/main.cpp:195
+#, kde-format
+msgid "There is no display \"%1\". See: oledcarectl status"
+msgstr "No hay ninguna pantalla «%1». Consulta: oledcarectl status"
+
+#: src/ctl/main.cpp:198
+#, kde-format
+msgid "Protection: %1"
+msgstr "Protección: %1"
+
+#: src/ctl/main.cpp:199
+#, kde-format
+msgid "Effect: %1"
+msgstr "Efecto: %1"

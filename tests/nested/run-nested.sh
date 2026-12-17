@@ -11,6 +11,7 @@
 # SCALE, WIDTH, HEIGHT, OUTPUTS  The virtual outputs (1, 1280, 800, 1). The size is logical, before scaling.
 # PLASMA     1 to let a test run the real plasmashell: see plasma.py. KWin gets its screen edges and activities, as
 #            in a Plasma session, and bwrap hides the system bus and the network from everything in the sandbox.
+# NO_GPU     1 to hide the GPU, as in a machine without one. KWin then refuses to load the effect, so nothing waits for it.
 # KWIN_LOG   KWin's output. Defaults to a file in the sandbox; its tail is printed when something fails.
 #
 # OLEDCARE_NESTED_TAG  Groups sandboxes for leftovers.sh (default "manual"); ctest sets one per build tree.
@@ -54,6 +55,9 @@ if [[ "${1:-}" != --inside ]]; then
         # plasmashell talks to NetworkManager, UDisks and BlueZ, and starts KDE Connect, which announces itself on the LAN.
         seal=(bwrap --dev-bind / / --tmpfs /run/dbus --unshare-net)
         tools+=(bwrap plasmashell dbus-update-activation-environment)
+    elif [[ -n "${NO_GPU:-}" && -e /dev/dri ]]; then
+        seal=(bwrap --dev-bind / / --tmpfs /dev/dri)
+        tools+=(bwrap)
     fi
     for tool in "${tools[@]}"; do
         command -v "$tool" >/dev/null || skip "$tool is not installed"
@@ -131,8 +135,11 @@ if [[ "${1:-}" != --inside ]]; then
     # The environment must be isolated BEFORE dbus-run-session, or activated services join the real session.
     # Without a GPU KWin renders with llvmpipe, and then loads scripted effects only if animations are forced.
     # Forcing them lets the tests run anywhere; with a GPU they are on anyway. Overridable.
+    if [[ -z "${NO_GPU:-}" ]]; then
+        pass=(KWIN_EFFECTS_FORCE_ANIMATIONS=1 "${pass[@]}")
+    fi
     status=0
-    env -i KWIN_EFFECTS_FORCE_ANIMATIONS=1 "${pass[@]}" \
+    env -i "${pass[@]}" NO_GPU="${NO_GPU:-}" \
         HOME="$box/home" XDG_RUNTIME_DIR="$box/rt" XDG_CONFIG_HOME="$box/cfg" XDG_CACHE_HOME="$box/cache" \
         XDG_STATE_HOME="$box/state" XDG_DATA_HOME="$box/data" \
         QT_PLUGIN_PATH="${PLUGINS:-}" QT_NO_XDG_DESKTOP_PORTAL=1 QT_FORCE_STDERR_LOGGING=1 \
@@ -191,7 +198,7 @@ kwin_call() {
     dbus-send --session --print-reply=literal --dest=org.kde.KWin "$@" 2>/dev/null
 }
 ready() {
-    if [[ -n "$OLEDCARE_EFFECT_ID" ]]; then
+    if [[ -n "$OLEDCARE_EFFECT_ID" && -z "$NO_GPU" ]]; then
         [[ "$(kwin_call /Effects org.kde.kwin.Effects.isEffectLoaded "string:$OLEDCARE_EFFECT_ID")" == *true ]]
     else
         kwin_call /Effects org.freedesktop.DBus.Properties.Get string:org.kde.kwin.Effects string:loadedEffects >/dev/null

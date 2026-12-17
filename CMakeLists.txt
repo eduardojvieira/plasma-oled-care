@@ -40,7 +40,9 @@ pkg_check_modules(Libdrm REQUIRED IMPORTED_TARGET libdrm)
 # Warn only about what was already deprecated in the oldest supported version.
 add_compile_definitions(KF_DEPRECATED_WARNINGS_SINCE=0x060000)
 
+add_subdirectory(data)
 add_subdirectory(src)
+ki18n_install(po)
 
 if(BUILD_TESTING)
     # ECM's appstreamtest validates installed metainfo files. Before installing it checks nothing, so say so.

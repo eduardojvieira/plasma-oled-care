@@ -5,6 +5,7 @@
 import os
 import subprocess
 import sys
+import time
 
 import harness
 
@@ -77,10 +78,19 @@ def ctl(*args):
     return run.returncode, run.stdout
 
 
+def wait_for_guard(stage=1):
+    """Faster than harness.settle(), to measure from then on."""
+    deadline = time.monotonic() + 20
+    while get("Stage") != stage:
+        if time.monotonic() > deadline:
+            sys.exit(f"The stage did not become {stage}")
+        time.sleep(0.005)
+
+
 class Daemon(harness.Client):
-    def __init__(self):
+    def __init__(self, *command):
         os.makedirs(SYSFS, exist_ok=True)
-        super().__init__("oledcared", program("oledcared"), OLEDCARE_SYSFS_DRM=SYSFS,
+        super().__init__("oledcared", *(command or [program("oledcared")]), OLEDCARE_SYSFS_DRM=SYSFS,
                          QT_LOGGING_RULES="org.plasmaoledcare.debug=true")
         self.wait_until(lambda: has_owner(SERVICE), "oledcared to appear on the bus")
 

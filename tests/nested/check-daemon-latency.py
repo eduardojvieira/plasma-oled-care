@@ -7,6 +7,7 @@ import statistics
 import time
 
 import harness
+from daemon import Daemon, connect_monitor, settings, wait_for_guard
 from fake_input import FakeInput
 from harness import check, configure, gray
 from screenshot import Shot
@@ -21,7 +22,7 @@ def brightness():
     return Shot().rgb(640, 400)[0]
 
 
-def measure(name, begin, act, attempts=9):
+def measure(name, begin, act, attempts=7):
     """The time from the input to the moment when the effect has no animations left: full brightness again."""
     times = []
     for attempt in range(attempts):
@@ -49,4 +50,14 @@ configure(EFFECT, Outputs="Virtual-0", PanelDim="1.0", ShiftEnabled="false", Fad
 with harness.AppWindow("A") as window:
     window.wait_until(lambda: brightness() == 255, "the window to appear")
     measure("the pointer, with the effect alone", step, lambda attempt: pointer.move(900 + attempt, 600))
+
+    configure(EFFECT, Outputs="")
+    connect_monitor("Virtual-0", "oled-declared-atna60hu02")
+    settings("Guard", GuardTimeoutSec=1)
+    settings("Effect", PanelDim="1.0", ShiftEnabled="false", FadeMs=1000)
+    settings("General", EffectKeysImported="true")
+    with Daemon():
+        measure("the pointer, with the daemon", wait_for_guard, lambda attempt: pointer.move(800 + attempt, 600))
+        # Last, because nobody but the daemon notices a key.
+        measure("a key", wait_for_guard, lambda attempt: pointer.key())
 harness.finish()

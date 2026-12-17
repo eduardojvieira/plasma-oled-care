@@ -58,8 +58,6 @@ oledcare_add_effect_test(outputs ENVIRONMENT OUTPUTS=2)
 oledcare_add_effect_test(target ENVIRONMENT OUTPUTS=2)
 oledcare_add_effect_test(fullscreen ENVIRONMENT OUTPUTS=2)
 oledcare_add_effect_test(guard ENVIRONMENT OUTPUTS=2)
-oledcare_add_effect_test(latency)
-set_tests_properties(nested.effect.latency PROPERTIES RUN_SERIAL TRUE)
 oledcare_add_effect_test(lifecycle)
 oledcare_add_effect_test(activities ENVIRONMENT PLASMA=1)
 if(TARGET framecounter)
@@ -84,11 +82,13 @@ foreach(name panel hiding blur guard idle)
     endforeach()
 endforeach()
 
-# The daemon and oledcarectl, with the effect. Takes the same arguments as oledcare_add_effect_test().
+# oledcare_add_daemon_test(<suffix> [ARGUMENTS <args>...] [ENVIRONMENT <VAR=value>...]): runs check-daemon<suffix>.py with
+# the daemon, oledcarectl and the JS effect. A suffix after a dot only tells apart several runs of the same script.
 function(oledcare_add_daemon_test name)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "ENVIRONMENT")
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "ARGUMENTS;ENVIRONMENT")
+    string(REGEX REPLACE "[.].*" "" script "${name}")
     oledcare_add_nested_test(daemon${name}
-        COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-daemon${name}.py
+        COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-daemon${script}.py ${arg_ARGUMENTS}
         ENVIRONMENT "EFFECT=${PROJECT_SOURCE_DIR}/src/effect" "OLEDCARE_BIN=$<TARGET_FILE_DIR:oledcared>" ${arg_ENVIRONMENT}
     )
 endfunction()
@@ -99,10 +99,17 @@ if(TARGET framecounter)
 endif()
 oledcare_add_daemon_test("" ENVIRONMENT OUTPUTS=2)
 oledcare_add_daemon_test(-guard ENVIRONMENT ${_plugins})
+oledcare_add_daemon_test(-recovery ARGUMENTS ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR} ${KDE_INSTALL_SYSTEMDUSERUNITDIR})
+oledcare_add_daemon_test(-effect.unsupported ARGUMENTS unsupported ENVIRONMENT NO_GPU=1)
+oledcare_add_daemon_test(-effect.not-installed ARGUMENTS not-installed ENVIRONMENT EFFECT=)
+oledcare_add_daemon_test(-wakeups)
+oledcare_add_daemon_test(-latency)
+set_tests_properties(nested.daemon-latency PROPERTIES RUN_SERIAL TRUE)
 
-# Installs the effect into a temporary prefix and loads it from there.
+# Installs everything into a temporary prefix and uses it from there.
 oledcare_add_nested_test(install
-    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-install.py ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR} ${KDE_INSTALL_DATADIR}
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-install.py
+        ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR} ${KDE_INSTALL_DATADIR} ${KDE_INSTALL_SYSTEMDUSERUNITDIR}
 )
 
 # Runs after every nested test, even when only some were selected, and fails if any of their processes survived.

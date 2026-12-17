@@ -117,6 +117,15 @@ with harness.Panel("panel") as first, harness.Panel("second", output=1) as secon
         check("and connected again", lambda: (list(types()), kwinrc()["Outputs"]),
               (["Virtual-0", "Virtual-1"], "Virtual-0,Virtual-1"))
 
+        harness.kwin("/Effects", "org.kde.kwin.Effects", "unloadEffect", "s", EFFECT)
+        check("an effect that is not enabled", lambda: get("EffectState"), "not-loaded")
+        status = ctl("status")
+        check("oledcarectl status explains it and fails", lambda: (status[0], "not enabled" in status[1]), (1, True), hold=0)
+        settings("Effect", PanelDim="0.3")
+        harness.kwin("/Effects", "org.kde.kwin.Effects", "loadEffect", "s", EFFECT)
+        check("enabled later", lambda: get("EffectState"), "loaded")
+        check("it gets what changed meanwhile", panel, gray(0.3), tolerance=1)
+
         check("oledcarectl reset", lambda: ctl("reset")[0], 0)
         check("nothing is left of it, with the daemon running", lambda: (panel(0), kwinrc(), get("Stage")), (255, {}, 2))
         settings("Effect", PanelDim="0.6")

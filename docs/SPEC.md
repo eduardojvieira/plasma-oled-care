@@ -53,6 +53,7 @@ El burn-in no se repara por software. Se retrasa de tres formas, y todo el produ
 | D5 | El pixel shift afecta a **paneles**, no a toda la pantalla | Son lo más estático. Desplazar toda la pantalla desalinea el cursor, descubre bordes y obliga a repintar más. Queda como experimento (fase 6). |
 | D6 | Detección de OLED **por capas y con confirmación** | No existe una señal fiable universal: hay paneles OLED que ni el driver ni el EDID declaran. |
 | D7 | Licencia **GPL-2.0-or-later** | Compatible con KWin y deja abierta la puerta a proponerlo a KDE. |
+| D9 | El daemon es un `QCoreApplication` con **conexión Wayland propia**, no un `QGuiApplication` | Qt termina el programa cuando KWin se reinicia. Con conexión propia, el daemon sobrevive, reconecta y conserva la pausa |
 | D8 | Versión mínima: Plasma 6.6 para el núcleo, 6.8 para `sense` | Solo 6.8.4 está verificada. La 6.6 es un objetivo que debe confirmar la CI. |
 
 ## 4. Arquitectura
@@ -78,7 +79,7 @@ El burn-in no se repara por software. Se retrasa de tres formas, y todo el produ
 
 ### Componentes
 
-**`oledcared`**: servicio de usuario systemd, `QGuiApplication` sin ventanas. Decide la política: qué salidas son OLED, en qué etapa de inactividad está la sesión y cuándo avanza el desplazamiento.
+**`oledcared`**: servicio de usuario systemd, sin ventanas. Decide la política: qué salidas son OLED, en qué etapa de inactividad está la sesión y cuándo avanza el desplazamiento. Solo lo arranca systemd, con la sesión gráfica: no tiene activación por D-Bus.
 
 **Efecto `oledcare`**: solo ejecuta. Recibe parámetros ya resueltos y reacciona a lo que exige respuesta inmediata: ratón sobre el panel, foco y pantalla completa.
 
@@ -94,9 +95,12 @@ El burn-in no se repara por software. Se retrasa de tres formas, y todo el produ
 
 - El efecto JS **no tiene temporizadores ni D-Bus**. Todo ritmo externo le llega con `org.kde.kwin.Effects.reconfigureEffect("oledcare")`, que emite `effect.configChanged`.
 - El daemon es el único que escribe `kwinrc [Effect-oledcare]`. La política del usuario vive en `plasmaoledcarerc`.
+- Tras cada escritura, el daemon espera la respuesta de KWin antes de escribir otra vez. KWin lee el archivo algo después de recibir la llamada, y podría saltarse un estado intermedio.
+- KWin solo relee `kwinrc` si el efecto está cargado. Cuando el daemon ve que se acaba de cargar, repite la llamada.
+- Los tics no escriben en disco ni esperan respuesta.
 - El paso del desplazamiento se calcula en el efecto con `Date.now()` e intervalo, así un tic no escribe en disco.
 - El esquema `contents/config/main.xml` es obligatorio. Sin él, `readConfig` devuelve siempre el valor por defecto.
-- Antes de descargar el efecto hay que vaciar `Outputs` y llamar a `reconfigureEffect`. Un efecto scripted no puede limpiar al salir: si se descarga con el panel desplazado, deja puesto `WindowForceBlurRole`. No se nota, y desaparece al volver a cargarlo, al ocultarse el panel o al cambiar de escritorio.
+- Antes de descargar el efecto hay que ejecutar `oledcarectl reset`, que vacía el grupo y llama a `reconfigureEffect`. Un efecto scripted no puede limpiar al salir: si se descarga con el panel desplazado, deja puesto `WindowForceBlurRole`. No se nota, y desaparece al volver a cargarlo, al ocultarse el panel o al cambiar de escritorio.
 
 | Clave en `[Effect-oledcare]` | Tipo | Por defecto | Significado |
 |---|---|---|---|
@@ -108,9 +112,28 @@ El burn-in no se repara por software. Se retrasa de tres formas, y todo el produ
 | `ShiftStepOverride` | Int | -1 | -1 normal; >= 0 fija el paso, para pruebas |
 | `PrioritizeFullScreen` | Bool | no | "Priorizar rendimiento en juegos" (RF5) |
 | `Stage` | Int | 0 | 0 activo, 1 guardia estática, 2 en pausa |
-| `GuardPanelDim`, `GuardScreenDim` | Double | 0.2, 0.7 | Factores de la guardia estática (RF4). El daemon escribe 1.0 en `GuardScreenDim` mientras haya inhibidores |
+| `GuardPanelDim`, `GuardScreenDim` | Double | 0.2, 0.7 | Factores de la guardia estática (RF4). El daemon escribe 1.0 en `GuardScreenDim` mientras no le conste que no hay inhibidores |
 
 El esquema del efecto solo declara las claves que ya lee. `FadeMs` es literal: no lo escala la velocidad de animación de Plasma, porque el daemon ya entrega parámetros resueltos.
+
+**Claves escritas a mano.** Quien probó el efecto antes del daemon puede tener claves suyas en `[Effect-oledcare]`. La primera vez que arranca, el daemon las importa a `plasmaoledcarerc`:
+
+- Los valores pasan a ser la política del usuario, recortados a sus límites.
+- Cada conector de `Outputs` se convierte en la elección "es OLED" para el monitor que haya conectado ahí en ese momento.
+- `ShiftStepOverride` y `Stage` se descartan: la primera es para pruebas y detendría el desplazamiento para siempre.
+
+Solo ocurre una vez (`EffectKeysImported`). Desde entonces el grupo es del daemon, y lo que se escriba a mano en `kwinrc` se pierde: los cambios van en `plasmaoledcarerc`. `reset` también las importa antes de borrar el grupo, para no perderlas.
+
+### Política del usuario: `plasmaoledcarerc`
+
+| Grupo | Claves |
+|---|---|
+| `[General]` | `Enabled`, `EffectKeysImported` |
+| `[Guard]` | `GuardEnabled` (sí), `GuardTimeoutSec` (300) |
+| `[Effect]` | Las del efecto que elige el usuario, con los mismos nombres y valores por defecto |
+| `[Displays][<identidad>]` | `Type` (`oled` o `lcd`) y `Label`, solo para que una persona la reconozca |
+
+El daemon aplica los cambios al momento si quien escribe avisa, como hacen los KCM o `kwriteconfig6 --notify`.
 
 ### API D-Bus
 
@@ -118,13 +141,28 @@ Servicio `org.plasmaoledcare.Daemon`, objeto `/Daemon`, interfaz `org.plasmaoled
 
 | Miembro | Firma | Uso |
 |---|---|---|
-| `Stage`, `Enabled`, `PausedUntil` | propiedades `i`, `b`, `x` | Estado |
+| `Stage`, `Enabled` | propiedades `i`, `b` | Estado. `Stage`, como en el contrato con el efecto |
+| `PausedUntil` | propiedad `x` | Segundos desde 1970; 0 sin pausa, -1 hasta reanudar |
 | `Outputs` | propiedad `aa{sv}` | `uuid`, `connector`, `label`, `type`, `source`, `confirmed` |
+| `EffectState` | propiedad `s` | `loaded`, `not-loaded`, `not-installed`, `unsupported` (KWin compone sin aceleración gráfica) o `unknown` (KWin no responde). Al leerla se vuelve a preguntar a KWin |
 | `SenseAvailable` | propiedad `b` | Plugin cargado y compatible |
 | `Pause(u segundos)`, `Resume()` | métodos | 0 segundos = hasta reanudar |
 | `SetOutputType(s uuid, s tipo)` | método | `oled`, `lcd` o `auto` |
-| `Audit()` → `aa{sv}`, `ApplyFix(s id)` | métodos | Auditoría de ajustes |
-| `Reset()` | método | Devuelve la pantalla a su estado normal |
+| `Audit()` → `aa{sv}`, `ApplyFix(s id)` | métodos | Fase 3. Auditoría de ajustes |
+| `Reset()` | método | Devuelve la pantalla a su estado normal: borra el grupo del efecto y queda en pausa hasta `Resume()` |
+
+Los cambios se anuncian con `PropertiesChanged`. KWin no avisa cuando un efecto se carga o se descarga: el daemon mira `EffectState` al arrancar, al volver KWin, en cada tic mientras no funcione, y al leer la propiedad.
+
+### `oledcarectl`
+
+| Orden | Qué hace |
+|---|---|
+| `status` | Protección, estado del efecto y pantallas. Sale con 0 solo si el daemon está en marcha y el efecto, cargado |
+| `set-type <conector> <oled\|lcd\|auto>` | Elige el tipo de una pantalla. Admite también su identidad |
+| `pause [90s\|15m\|1h]`, `resume` | Pausa y reanudación |
+| `reset` | Como `Reset()`. Si el daemon no está o no responde, lo hace por su cuenta: es lo que ejecuta `ExecStopPost` |
+
+Sale con 1 si algo falla y con 2 si no entiende la orden. Nunca arranca el daemon.
 
 ## 5. Detección de OLED
 
@@ -133,7 +171,7 @@ Se evalúa en orden y gana la primera respuesta. El resultado se guarda por iden
 1. **Elección del usuario.**
 2. **Propiedad DRM `panel_type`** del conector: `OLED` o `LCD`. `unknown` o ausente pasa a la siguiente capa.
 3. **DisplayID 2.x** dentro del EDID: campo de tecnología del dispositivo.
-4. **Base de modelos** `data/panels.json`, ampliable por la comunidad. Ejemplo: el descriptor de texto `ATNA*` de los paneles OLED de portátil de Samsung. Resultado: "probable".
+4. **Base de modelos** `data/panels.json`, ampliable por la comunidad. Compara el nombre y los textos del EDID con patrones. Ejemplo: el descriptor `ATNA*` de los paneles OLED de portátil de Samsung. Resultado: "probable".
 5. **Desconocido.**
 
 Comportamiento:
@@ -143,6 +181,10 @@ Comportamiento:
 - Capa 5: no se protege. El KCM muestra "Tipo desconocido" con un selector.
 - Conectar o desconectar monitores reevalúa las salidas sin reiniciar nada.
 - Se lee de `/sys/class/drm/*/edid` y de libdrm como usuario normal. Nunca se pide root.
+- Sin EDID, la identidad es el conector (`connector:DP-1`): no hay nada mejor.
+- Con dos GPU puede haber dos conectores con el mismo nombre: cuenta el que tiene un monitor.
+- El EDID lo escribe el monitor, así que se trata como dato no fiable: un bloque base corrupto equivale a no tener EDID, y una extensión corrupta se ignora.
+- Al abrir `/dev/dri/cardN`, el daemon renuncia en el acto a ser *master*. Si lo conservara mientras el usuario está en otra terminal virtual, KWin no podría recuperar la pantalla.
 
 ## 6. Requisitos funcionales
 
@@ -178,9 +220,14 @@ Los valores por defecto son decisiones de diseño, no resultados medidos. Deben 
 ### RF4. Guardia estática
 
 - Cubre el hueco que deja PowerDevil: una app que inhibe el apagado mantiene la pantalla encendida y fija durante horas.
-- Usa `ext_idle_notifier_v1` versión 2, `get_input_idle_notification`, que ignora inhibidores. `KIdleTime` no ofrece esa opción.
+- Usa `ext_idle_notifier_v1` versión 2. `get_input_idle_notification` ignora los inhibidores y `get_idle_notification` los respeta. `KIdleTime` no ofrece esa opción.
 - Tras 5 min sin entrada: los paneles bajan a `0.2`, aunque haya inhibidores.
 - Si además no hay inhibidores activos, toda la pantalla baja a `0.7`.
+- **Los inhibidores vienen de dos sitios que no se conocen entre sí**, y cuenta cualquiera de los dos:
+  - Los de Wayland, que solo conoce KWin. Únicamente valen los de ventanas visibles.
+  - Los de D-Bus, que solo conoce PowerDevil: `ActiveInhibitions` de `org.kde.Solid.PowerManagement.PolicyAgent`. Cuentan los de tipo `idle`, no los que solo impiden la suspensión (`sleep`). `RequestedInhibitions` no sirve: incluye los que el usuario ha bloqueado.
+- Si aparece un inhibidor durante la guardia, la pantalla recupera el brillo y los paneles siguen atenuados. Con uno de D-Bus es inmediato. Con uno de Wayland tarda hasta 11 s: una notificación que ya ha saltado no avisa, así que el daemon pregunta con otra nueva cada 10 s mientras toda la pantalla está atenuada.
+- Si desaparece el último, toda la pantalla baja 30 s después (o tras el tiempo de la guardia, si es menor). Sin esa espera, la pantalla se atenuaría entre dos vídeos de una lista.
 - "Toda la pantalla" es todo lo que se ve en la salida: ventanas, escritorio, menús y notificaciones. Los paneles bajan aunque el puntero esté encima. Lo que aparece durante la guardia sale ya atenuado.
 - Cualquier entrada restaura en menos de 200 ms. El efecto restaura por sí mismo al recibir `mouseChanged`, sin esperar al daemon. No ve el teclado ni la pantalla táctil: ahí restaura el daemon.
 - Para cumplir esos 200 ms, los fundidos de la guardia duran 100 ms como mucho, aunque `FadeMs` sea mayor.
@@ -211,7 +258,7 @@ Lista recomendaciones con su estado y un botón por arreglo. **Nunca cambia nada
 
 ### RF7. Pausa
 
-Desde el applet, la CLI y un atajo global: 15 min, 1 h o hasta reanudar. Pensado para trabajo con color.
+Desde el applet, la CLI y un atajo global: 15 min, 1 h o hasta reanudar. Pensado para trabajo con color. La pausa no sobrevive al daemon: al volver a arrancar, protege. La CLI está en la fase 2; el applet y el atajo, en la 3.
 
 ### RF8. Muestreo y mapa de desgaste (`sense`)
 
@@ -231,13 +278,13 @@ Desde el applet, la CLI y un atajo global: 15 min, 1 h o hasta reanudar. Pensado
 | ID | Requisito | Cómo se comprueba |
 |---|---|---|
 | RN1 | 0 fotogramas extra en reposo, fuera de las transiciones y del repintado único de RF8 | `tests/nested/check-idle.py`, con un contador de fotogramas |
-| RN2 | El daemon despierta como mucho 1 vez por intervalo de desplazamiento | `strace -c` o `powertop` durante 10 min |
+| RN2 | El daemon despierta como mucho 1 vez por intervalo de desplazamiento. Excepción: con toda la pantalla atenuada por la guardia, también cada 10 s (RF4) | `check-daemon-wakeups.py` cuenta los cambios de contexto voluntarios de cada hilo |
 | RN3 | Muestreo < 2 ms de CPU en el hilo de KWin a 3840x2400 | Temporizador interno, en GPU integrada |
-| RN4 | Si el daemon muere, la pantalla se restaura | `ExecStopPost=oledcarectl reset`; prueba con `kill -9` |
-| RN5 | Si KWin se reinicia, el estado se reaplica | Vigilar `org.kde.KWin` en D-Bus |
+| RN4 | Si el daemon muere, la pantalla se restaura | `ExecStopPost=oledcarectl reset`; `check-daemon-recovery.py` hace `kill -9` y ejecuta lo que dice la unidad instalada |
+| RN5 | Si KWin se reinicia, el estado se reaplica | `check-daemon-recovery.py` mata y relanza KWin, también con el socket abierto como hace `kwin_wayland_wrapper` |
 | RN6 | Texto nítido a escalas 1, 1.25, 1.5 y 2 | `tests/nested/check-panel.py` y `check-rescale.py` |
 | RN7 | Sin red, sin telemetría y sin root | Revisión y `systemd-analyze --user security` |
-| RN8 | Desinstalar no deja claves ni efectos cargados | Prueba de empaquetado |
+| RN8 | Desinstalar no deja claves ni efectos cargados | `tests/nested/check-install.py` y la prueba de empaquetado de la fase 4 |
 | RN9 | Interfaz traducible con ki18n; inglés y español desde la 1.0 | Revisión |
 
 ## 8. Fases
@@ -313,10 +360,11 @@ RF9 y desplazamiento de pantalla completa. Requieren evaluación propia antes de
 CMakeLists.txt
 CLAUDE.md
 REUSE.toml       licencia de los ficheros sin cabecera SPDX (JSON, Markdown)
-LICENSES/        texto de GPL-2.0-or-later
+LICENSES/        GPL-2.0-or-later, y CC-BY-4.0 para los EDID de prueba
 .github/         CI
 docs/            SPEC.md, RESEARCH.md
-data/            panels.json, unidad systemd, servicio D-Bus, iconos
+po/              traducciones (Messages.sh extrae los textos)
+data/            panels.json, unidad systemd, iconos
 src/effect/      efecto JS (metadata.json, contents/)
 src/daemon/      oledcared
 src/ctl/         oledcarectl
@@ -337,10 +385,11 @@ spikes/          solo effect-cpp, prueba de concepto del muestreo; se borra al c
 | El *scanout* bloqueado perjudica a juegos (confirmado en el binario, no medido en pantalla) | RF5 y verificación en hardware en la fase 4 |
 | Otro efecto de KWin borra `WindowForceBlurRole` y el panel desplazado pierde el desenfoque | El efecto lo repone; `check-plasma-blur.py` lo comprueba tras ocultar el panel y tras cambiar de escritorio |
 | Mientras hay un panel desplazado, KWin repinta la pantalla entera en cada fotograma, no solo lo que cambia (leído en la fuente, sin medir) | Medir el consumo en hardware en la fase 4. En reposo no hay fotogramas |
-| Sin aceleración gráfica (máquina virtual, driver ausente) KWin no carga el efecto, y no hay ningún aviso: el usuario se cree protegido | El daemon lo detecta (fase 2) y la interfaz lo explica (fase 3) |
+| Sin aceleración gráfica (máquina virtual, driver ausente) KWin no carga el efecto, y no hay ningún aviso: el usuario se cree protegido | El daemon lo detecta, `oledcarectl status` lo explica y la interfaz lo hará en la fase 3 |
 | Conflicto con otros efectos que cambian el brillo, como `diminactive` | Detectarlo y avisar en el KCM |
 | La API de efectos cambia en Plasma futuras | El núcleo usa solo API scripted; CI contra la versión estable y la de desarrollo |
 | Falso positivo al detectar un LCD | Solo se pierde algo de brillo en el panel; se corrige con un clic |
+| Un vídeo arranca solo durante la guardia y se ve hasta 11 s al 70 % | Es el precio de no preguntar a KWin más a menudo. Cualquier entrada lo restaura |
 | El usuario cree que elimina el burn-in | Textos honestos (principio 4) |
 
 ## 11. Pendiente de decidir
