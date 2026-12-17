@@ -6,7 +6,7 @@ Fecha: 2026-12-17. Base del [SPEC.md](SPEC.md). Cada afirmación indica de dónd
 
 KWin y Plasma 6.8.4, Qt 6.12.1, KDE Frameworks 6.33, Wayland, Arch/CachyOS. GPU Intel Iris Xe + NVIDIA RTX 3080 Ti. Panel interno Samsung `ATNA60YV02-0`, 3840x2400 a escala 1.5.
 
-Las pruebas corren en un KWin virtual aislado (`spikes/run-nested.sh`), que usó la GPU NVIDIA. Ninguna se ejecutó en la sesión real. Por tanto, **no se ha medido nada en pantalla física**: ni *direct scanout*, ni consumo, ni aspecto del desenfoque del panel.
+Las pruebas corren en un KWin virtual aislado (`tests/nested/run-nested.sh`), que usó la GPU NVIDIA. Ninguna se ejecutó en la sesión real. Por tanto, **no se ha medido nada en pantalla física**: ni *direct scanout*, ni consumo, ni aspecto del desenfoque del panel.
 
 ## 2. Resultados medidos
 
@@ -24,6 +24,8 @@ Las pruebas corren en un KWin virtual aislado (`spikes/run-nested.sh`), que usó
 | ¿Sirve el daño para detectar zonas estáticas? | No. Un cuadro de 20 px que parpadea marca los 1280x40 del panel | Comparar muestras |
 | ¿Funciona el desplazamiento de toda la pantalla? | Sí, con un `RenderViewport` desplazado, pero deja franjas negras en los bordes | Experimental |
 | ¿Se puede detectar el OLED de esta máquina? | El conector no expone `panel_type` (driver Intel) y el EDID no declara la tecnología; solo contiene el texto `ATNA60YV02-0` | Detección por capas |
+| ¿Funciona el KWin virtual sin GPU? | Sí. Con `/dev/dri` oculto compone con OpenGL ES sobre llvmpipe, pero no carga el efecto JS | Sin aceleración el efecto no actuaría; habrá que detectarlo y explicarlo |
+| ¿Y con `KWIN_EFFECTS_FORCE_ANIMATIONS=1`? | Lo carga, y las 28 comprobaciones dan los mismos valores que con la GPU, también con las 5 sesiones de ctest a la vez | Las pruebas anidadas pueden correr en una CI sin GPU |
 
 Otros datos comprobados en el sistema:
 
@@ -32,7 +34,8 @@ Otros datos comprobados en el sistema:
 - Los tiempos de PowerDevil están en `~/.config/powerdevilrc`, p. ej. `[AC][Display] TurnOffDisplayIdleTimeoutSec`.
 - Las propiedades DRM y el EDID se leen como usuario normal.
 - `BackendOutput::deviceOffset` está documentado en su cabecera para las franjas negras al duplicar pantalla, y el protocolo `kde_output_management_v2` (v22) no lo expone.
-
+- `kwin_wayland` se instala con `cap_sys_nice=ep`, así que el kernel oculta su `/proc/PID/environ` incluso a su propio usuario.
+- Con GPU, el backend virtual rechaza `KWIN_COMPOSE=Q`: escribe que va a salir, pero el proceso sigue vivo sin registrarse en D-Bus.
 ## 3. Qué hace ASUS
 
 **Portátiles (MyASUS)**, según [ASUS](https://www.asus.com/us/content/3-biggest-oled-display-concerns-and-how-asus-resolves-them/) y su [blog](https://www.asus.com/us/blog/3-things-to-know-before-buying-an-oled-laptop/):

@@ -215,7 +215,7 @@ Desde el applet, la CLI y un atajo global: 15 min, 1 h o hasta reanudar. Pensado
 | RN3 | Muestreo < 2 ms de CPU en el hilo de KWin a 3840x2400 | Temporizador interno, en GPU integrada |
 | RN4 | Si el daemon muere, la pantalla se restaura | `ExecStopPost=oledcarectl reset`; prueba con `kill -9` |
 | RN5 | Si KWin se reinicia, el estado se reaplica | Vigilar `org.kde.KWin` en D-Bus |
-| RN6 | Texto nítido a escalas 1, 1.25, 1.5 y 2 | `spikes/check-js.py` |
+| RN6 | Texto nítido a escalas 1, 1.25, 1.5 y 2 | `tests/nested/check-js.py` |
 | RN7 | Sin red, sin telemetría y sin root | Revisión y `systemd-analyze --user security` |
 | RN8 | Desinstalar no deja claves ni efectos cargados | Prueba de empaquetado |
 | RN9 | Interfaz traducible con ki18n; inglés y español desde la 1.0 | Revisión |
@@ -283,6 +283,9 @@ RF9 y desplazamiento de pantalla completa. Requieren evaluación propia antes de
 ```text
 CMakeLists.txt
 CLAUDE.md
+REUSE.toml       licencia de los ficheros sin cabecera SPDX (JSON, Markdown)
+LICENSES/        texto de GPL-2.0-or-later
+.github/         CI
 docs/            SPEC.md, RESEARCH.md
 data/            panels.json, unidad systemd, servicio D-Bus, iconos
 src/effect/      efecto JS (metadata.json, contents/)

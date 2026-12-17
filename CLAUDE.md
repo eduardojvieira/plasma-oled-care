@@ -14,23 +14,31 @@ Mitigación de burn-in para pantallas OLED en KDE Plasma 6 (Wayland). Qt 6 / C++
 
 ## Comandos
 
-Dependencias de compilación que faltaban en la máquina de desarrollo el 2026-12-17: `cmake`, `extra-cmake-modules`, `ninja`.
+`cmake`, `extra-cmake-modules` y `ninja` ya están instalados en la máquina de desarrollo.
 
 ```bash
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug && cmake --build build
 ```
 
 ```bash
-ctest --test-dir build --output-on-failure
+ctest --test-dir build --output-on-failure -j8      # -L nested: solo las de KWin anidado
 ```
 
-Pruebas de concepto, funcionan sin CMake:
+Formato: `cmake --build build --target clang-format`. Al configurar, ECM genera `.clang-format` (no se versiona) e instala un hook de pre-commit.
+
+Las pruebas anidadas también funcionan sin CMake:
 
 ```bash
-cd tests/nested && SCALE=1.5 EFFECT=../../spikes/effect-js ./run-nested.sh python3 check-js.py
+cd tests/nested && SCALE=1.5 EFFECT=../../spikes/effect-js ./run-nested.sh ./check-js.py
 ```
 
-`run-nested.sh` acepta `SCALE`, `WIDTH`, `HEIGHT`, `OUTPUTS`, `EFFECT`, `PLUGINS` y `KWIN_LOG`.
+`run-nested.sh` acepta `SCALE`, `WIDTH`, `HEIGHT`, `OUTPUTS`, `EFFECT`, `EFFECT_ID`, `PLUGINS`, `KWIN_LOG` y `OLEDCARE_NESTED_TAG`.
+
+- Cada ejecución tiene su caja (HOME, XDG, bus y socket propios): `ctest -j` es seguro. Solo pasan las variables de una lista blanca.
+- Código 77: la prueba se omite porque falta algo en la máquina. ctest la muestra como *Skipped*, nunca como superada.
+- `nested.leftovers` corre al final y falla si sobrevivió algún proceso de las cajas de ese build.
+- Las pruebas en Python llaman a `harness.sandbox()`, que se niega a correr fuera de la caja.
+- La CI (`.github/workflows/ci.yml`) no tiene GPU: KWin usa llvmpipe y las pruebas corren igual.
 
 ## Lo que no es obvio de KWin
 
@@ -46,6 +54,9 @@ Comprobado en KWin 6.8.4. Los detalles están en RESEARCH.md.
 - `BackendOutput::deviceOffset` no sirve para pixel shift: es para duplicar pantallas y no está en el protocolo Wayland.
 - `KIdleTime` no permite ignorar inhibidores. Usa `ext_idle_notifier_v1` v2 directamente.
 - El entorno se aísla **antes** de `dbus-run-session`; si no, los servicios activados se conectan a la sesión real.
+- Sin `/dev/dri/renderD*`, el backend virtual compone con llvmpipe y **no carga el efecto JS** salvo con `KWIN_EFFECTS_FORCE_ANIMATIONS=1`.
+- Con GPU, el backend virtual no admite `KWIN_COMPOSE=Q`: anuncia que sale y se queda colgado. Para simular una máquina sin GPU, oculta `/dev/dri` con `bwrap --dev-bind / / --tmpfs /dev/dri`.
+- `kwin_wayland` tiene `cap_sys_nice`: su `/proc/PID/environ` no se puede leer. Reconócelo por sus argumentos.
 
 ## Convenciones
 
