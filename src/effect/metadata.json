@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Category": "Accessibility",
+        "Description": "Dims and shifts panels, and dims unfocused windows, to slow down burn-in on OLED displays",
+        "Description[es]": "Atenúa y desplaza los paneles, y atenúa las ventanas sin foco, para retrasar el quemado de las pantallas OLED",
+        "EnabledByDefault": true,
+        "Icon": "preferences-desktop-display",
+        "Id": "oledcare",
+        "License": "GPL-2.0-or-later",
+        "Name": "OLED Care",
+        "Version": "0.0.1"
+    },
+    "X-KDE-Ordering": 90,
+    "X-Plasma-API": "javascript"
+}

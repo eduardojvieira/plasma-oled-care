@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+    SPDX-License-Identifier: GPL-2.0-or-later
+-->
+<!--
+    The daemon -> effect contract of docs/SPEC.md, for the keys this effect reads.
+    Required: without this schema effect.readConfig() always returns its default argument.
+-->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="">
+    <entry name="Outputs" type="String"><default></default></entry>
+    <entry name="PanelDim" type="Double"><default>0.6</default></entry>
+    <entry name="HoverRestore" type="Bool"><default>true</default></entry>
+    <entry name="HoverLeaveDelayMs" type="Int"><default>1500</default></entry>
+    <entry name="FadeMs" type="Int"><default>150</default></entry>
+    <entry name="ShiftEnabled" type="Bool"><default>true</default></entry>
+    <entry name="ShiftAmplitude" type="Int"><default>4</default></entry>
+    <entry name="ShiftIntervalSec" type="Int"><default>180</default></entry>
+    <entry name="ShiftStepOverride" type="Int"><default>-1</default></entry>
+    <entry name="TargetMode" type="Bool"><default>false</default></entry>
+    <entry name="TargetDim" type="Double"><default>0.5</default></entry>
+    <entry name="PrioritizeFullScreen" type="Bool"><default>false</default></entry>
+  </group>
+</kcfg>

@@ -37,6 +37,38 @@ add_subdirectory(framecounter)
 
 oledcare_add_nested_test(isolation COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-isolation.py)
 
+# oledcare_add_effect_test(<name> [ENVIRONMENT <VAR=value>...]): runs check-<name>.py with the JS effect loaded.
+# A suffix after a dot only tells apart several runs of the same script.
+function(oledcare_add_effect_test name)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "ENVIRONMENT")
+    string(REGEX REPLACE "[.].*" "" script "${name}")
+    oledcare_add_nested_test(effect.${name}
+        COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-${script}.py
+        ENVIRONMENT "EFFECT=${PROJECT_SOURCE_DIR}/src/effect" ${arg_ENVIRONMENT}
+    )
+endfunction()
+
+foreach(scale 1 1.25 1.5 2)
+    oledcare_add_effect_test(panel.scale-${scale} ENVIRONMENT SCALE=${scale})
+endforeach()
+oledcare_add_effect_test(shift)
+oledcare_add_effect_test(rescale)
+oledcare_add_effect_test(hover)
+oledcare_add_effect_test(outputs ENVIRONMENT OUTPUTS=2)
+oledcare_add_effect_test(target ENVIRONMENT OUTPUTS=2)
+oledcare_add_effect_test(fullscreen ENVIRONMENT OUTPUTS=2)
+oledcare_add_effect_test(lifecycle)
+if(TARGET framecounter)
+    oledcare_add_effect_test(idle ENVIRONMENT PLUGINS=${OLEDCARE_TEST_PLUGINS})
+else()
+    oledcare_add_effect_test(idle)
+endif()
+
+# Installs the effect into a temporary prefix and loads it from there.
+oledcare_add_nested_test(install
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-install.py ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR} ${KDE_INSTALL_DATADIR}
+)
+
 # Runs after every nested test, even when only some were selected, and fails if any of their processes survived.
 add_test(NAME nested.leftovers COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/leftovers.sh ${OLEDCARE_NESTED_TAG})
 set_tests_properties(nested.leftovers PROPERTIES

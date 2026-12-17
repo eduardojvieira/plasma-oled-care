@@ -30,6 +30,8 @@ endif()
 
 find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS Core)
 
+add_subdirectory(src)
+
 if(BUILD_TESTING)
     # ECM's appstreamtest validates installed metainfo files. Before installing it checks nothing, so say so.
     if(TEST appstreamtest)
@@ -38,7 +40,7 @@ if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
 
-# Product code only: spikes/ is throwaway and keeps its original formatting.
+# Product code only: spikes/ is a throwaway proof of concept for phase 5 and keeps its original formatting.
 file(GLOB_RECURSE ALL_CLANG_FORMAT_SOURCE_FILES CONFIGURE_DEPENDS
     ${PROJECT_SOURCE_DIR}/src/*.cpp ${PROJECT_SOURCE_DIR}/src/*.h
     ${PROJECT_SOURCE_DIR}/tests/*.cpp ${PROJECT_SOURCE_DIR}/tests/*.h
