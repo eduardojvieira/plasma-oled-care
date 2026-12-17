@@ -30,6 +30,14 @@ endif()
 
 find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS Core)
 
+if(BUILD_TESTING)
+    # ECM's appstreamtest validates installed metainfo files. Before installing it checks nothing, so say so.
+    if(TEST appstreamtest)
+        set_tests_properties(appstreamtest PROPERTIES SKIP_REGULAR_EXPRESSION "Not installed yet, skipping")
+    endif()
+    add_subdirectory(tests)
+endif()
+
 # Product code only: spikes/ is throwaway and keeps its original formatting.
 file(GLOB_RECURSE ALL_CLANG_FORMAT_SOURCE_FILES CONFIGURE_DEPENDS
     ${PROJECT_SOURCE_DIR}/src/*.cpp ${PROJECT_SOURCE_DIR}/src/*.h
