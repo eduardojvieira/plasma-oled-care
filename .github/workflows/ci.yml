@@ -1,0 +1,94 @@
+# SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test on Arch Linux (current Plasma)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 30
+    steps:
+      - name: Install dependencies
+        run: |
+          pacman -Syu --noconfirm --needed git gcc cmake extra-cmake-modules ninja clang \
+            qt6-base qt6-declarative kconfig kwin layer-shell-qt dbus python python-gobject
+          # The image ships no machine id, and D-Bus needs one.
+          dbus-uuidgen --ensure=/etc/machine-id
+
+      - uses: actions/checkout@v4
+
+      - name: Show versions
+        run: |
+          kwin_wayland --version
+          pacman -Q qt6-base extra-cmake-modules kwin mesa
+
+      - name: Configure
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Build
+        run: cmake --build build
+
+      # Before the tests, so that ECM's appstreamtest has an install manifest to check.
+      - name: Install into a temporary prefix
+        run: cmake --install build --prefix "$RUNNER_TEMP/prefix"
+
+      # There is no GPU here: the nested KWin renders with llvmpipe. A test that cannot run on this machine
+      # exits with 77, which ctest reports as skipped, never as passed; the next step lists them.
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --output-junit junit.xml --parallel "$(nproc)"
+
+      - name: Report skipped tests
+        if: ${{ !cancelled() }}
+        shell: python
+        run: |
+          import os
+          import xml.etree.ElementTree as ET
+
+          def escape(text):
+              return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+          if not os.path.exists("build/junit.xml"):
+              print("::warning title=No test report::ctest wrote no build/junit.xml")
+              raise SystemExit
+          rows = []
+          for case in ET.parse("build/junit.xml").iter("testcase"):
+              if case.find("skipped") is None:
+                  continue
+              lines = (case.findtext("system-out") or "").strip().splitlines()
+              reasons = [line.removeprefix("SKIP: ") for line in lines if line.startswith("SKIP:")]
+              reason = reasons[-1] if reasons else (lines[-1] if lines else "no reason given")
+              name = case.get("name")
+              print(f"::warning title=Test skipped, not passed::{escape(f'{name}: {reason}')}")
+              rows.append(f"| `{name}` | {reason} |")
+          if rows:
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                  summary.write("### Skipped tests\n\nThese did not run on this machine, so they did not pass either.\n\n")
+                  summary.write("| Test | Reason |\n|---|---|\n" + "\n".join(rows) + "\n")
+          print(f"{len(rows)} skipped test(s)")
+
+      - name: Check formatting
+        run: |
+          cmake --build build --target clang-format
+          git diff --exit-code
+
+  reuse:
+    name: REUSE compliance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: fsfe/reuse-action@v5
