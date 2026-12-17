@@ -59,6 +59,10 @@ def call(destination, path, interface, method, signature="", *args):
     return reply.unpack() if reply else ()
 
 
+def scale():
+    return float(os.environ.get("SCALE", 1))
+
+
 def kwin(path, interface, method, signature="", *args):
     return call("org.kde.KWin", path, interface, method, signature, *args)
 
@@ -239,7 +243,7 @@ class Panel(RemoteClient):
 
     qml = "panel.qml"
     defaults = {"edge": "bottom", "thickness": 40, "length": 0, "margin": 0, "output": 0, "shown": True, "color": "#ffffff",
-                "scale": float(os.environ.get("SCALE", 1))}
+                "scale": scale()}
 
 
 class AppWindow(RemoteClient):

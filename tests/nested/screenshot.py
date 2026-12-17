@@ -43,6 +43,10 @@ class Shot:
             raise ValueError(f"unhandled QImage format {meta['format']}")
         self._bgr = meta["format"] in BGR_FORMATS
 
+    def row(self, y, left, right):
+        """The raw pixels from left to right, 4 bytes each, to compare whole areas at once."""
+        return self._data[y * self._stride + left * 4:y * self._stride + right * 4]
+
     def rgb(self, x, y):
         o = y * self._stride + x * 4
         px = self._data[o:o + 3]

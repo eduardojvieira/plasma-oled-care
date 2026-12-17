@@ -9,6 +9,8 @@
 # EFFECT_ID  Its plugin id. Defaults to KPlugin.Id in $EFFECT/metadata.json.
 # PLUGINS    Extra QT_PLUGIN_PATH, for C++ effects in kwin/effects/plugins/.
 # SCALE, WIDTH, HEIGHT, OUTPUTS  The virtual outputs (1, 1280, 800, 1). The size is logical, before scaling.
+# PLASMA     1 to let a test run the real plasmashell: see plasma.py. KWin gets its screen edges and activities, as
+#            in a Plasma session, and bwrap hides the system bus and the network from everything in the sandbox.
 # KWIN_LOG   KWin's output. Defaults to a file in the sandbox; its tail is printed when something fails.
 #
 # OLEDCARE_NESTED_TAG  Groups sandboxes for leftovers.sh (default "manual"); ctest sets one per build tree.
@@ -46,9 +48,19 @@ if [[ "${1:-}" != --inside ]]; then
         echo "usage: $0 <command> [args...]" >&2
         exit 2
     fi
-    for tool in kwin_wayland dbus-run-session dbus-send python3 "$1"; do
+    seal=()
+    tools=(kwin_wayland dbus-run-session dbus-send python3 "$1")
+    if [[ -n "${PLASMA:-}" ]]; then
+        # plasmashell talks to NetworkManager, UDisks and BlueZ, and starts KDE Connect, which announces itself on the LAN.
+        seal=(bwrap --dev-bind / / --tmpfs /run/dbus --unshare-net)
+        tools+=(bwrap plasmashell dbus-update-activation-environment)
+    fi
+    for tool in "${tools[@]}"; do
         command -v "$tool" >/dev/null || skip "$tool is not installed"
     done
+    if ((${#seal[@]})); then
+        reason="$("${seal[@]}" true 2>&1)" || skip "bwrap does not work on this machine: $reason"
+    fi
 
     effect_id="${EFFECT_ID:-}"
     if [[ -n "${EFFECT:-}" && -z "$effect_id" ]]; then
@@ -84,6 +96,16 @@ if [[ "${1:-}" != --inside ]]; then
         cp -r "$EFFECT" "$box/data/kwin/effects/$effect_id"
     fi
 
+    if [[ -n "${PLASMA:-}" ]]; then
+        # Services that plasmashell asks for and must not start here. The one for KSplash only waits for a splash screen
+        # that never comes, and outlives the bus. KDE Connect talks to the network. The modules of kded deal with the
+        # hardware, and without a system bus they can keep plasmashell waiting for 20 s.
+        mkdir -p "$box/data/dbus-1/services"
+        for name in org.kde.KSplash org.kde.kdeconnect org.kde.kded6; do
+            printf '[D-BUS Service]\nName=%s\nExec=/bin/false\n' "$name" >"$box/data/dbus-1/services/$name.service"
+        done
+    fi
+
     # Variables such as DBUS_SESSION_BUS_ADDRESS, WAYLAND_DISPLAY or SESSION_MANAGER would tie the sandbox to
     # the live session, and others such as XDG_CURRENT_DESKTOP change how programs behave: only these get through.
     pass=()
@@ -96,6 +118,10 @@ if [[ "${1:-}" != --inside ]]; then
             ;;
         esac
     done < <(compgen -e)
+    if [[ -n "${PLASMA:-}" ]]; then
+        # KWin asks for the activity manager before there is a display: offscreen lets it start.
+        pass+=(PLASMA=1 XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true QT_QPA_PLATFORM=offscreen)
+    fi
     for name in XDG_DATA_DIRS XDG_CONFIG_DIRS; do
         if [[ -n "${!name:-}" ]]; then
             pass+=("$name=$(without_home "${!name}")")
@@ -113,7 +139,7 @@ if [[ "${1:-}" != --inside ]]; then
         KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 KWIN_LOG="${KWIN_LOG:-$box/kwin.log}" PYTHONDONTWRITEBYTECODE=1 \
         WIDTH="${WIDTH:-1280}" HEIGHT="${HEIGHT:-800}" SCALE="$SCALE" OUTPUTS="${OUTPUTS:-1}" \
         OLEDCARE_NESTED_BOX="$box" OLEDCARE_NESTED_TAG="$tag" OLEDCARE_EFFECT_ID="$effect_id" \
-        dbus-run-session -- "$here/run-nested.sh" --inside "$@" || status=$?
+        "${seal[@]}" dbus-run-session -- "$here/run-nested.sh" --inside "$@" || status=$?
     exit "$status"
 fi
 shift
@@ -143,8 +169,12 @@ PYTHON
 
 # Named after the sandbox: KWin's environment is unreadable, so leftovers.sh recognises it by this argument.
 socket="${OLEDCARE_NESTED_BOX##*/}"
-kwin_wayland --virtual --width "$WIDTH" --height "$HEIGHT" --scale "$SCALE" --output-count "$OUTPUTS" \
-    --no-lockscreen --no-global-shortcuts --no-kactivities --socket "$socket" >"$KWIN_LOG" 2>&1 &
+arguments=(--no-lockscreen)
+if [[ -z "${PLASMA:-}" ]]; then
+    arguments+=(--no-global-shortcuts --no-kactivities) # Without global shortcuts there are no screen edges either.
+fi
+env -u QT_QPA_PLATFORM kwin_wayland --virtual --width "$WIDTH" --height "$HEIGHT" --scale "$SCALE" \
+    --output-count "$OUTPUTS" "${arguments[@]}" --socket "$socket" >"$KWIN_LOG" 2>&1 &
 kwin=$!
 stop_kwin() {
     kill "$kwin" 2>/dev/null || true
@@ -179,6 +209,9 @@ scales="$(kwin_call /KWin org.kde.KWin.supportInformation | sed -n 's/^ *Scale: 
 [[ "$scales" == "$SCALE" ]] || fail "asked for outputs at scale $SCALE but KWin uses ${scales//$'\n'/, }"
 
 export WAYLAND_DISPLAY="$socket" QT_QPA_PLATFORM=wayland OLEDCARE_KWIN_PID="$kwin"
+if [[ -n "${PLASMA:-}" ]]; then
+    dbus-update-activation-environment WAYLAND_DISPLAY QT_QPA_PLATFORM # plasmashell aborts without its services.
+fi
 status=0
 "$@" || status=$?
 if ((status != 0 && status != 77)); then
