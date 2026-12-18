@@ -99,6 +99,9 @@ with Plasma() as plasma, Daemon():
     uuid = get("Outputs")[0]["uuid"]
     method("SetOutputType", "ss", uuid, "lcd")
     check("control: on an LCD the panel has no entry", lambda: [id for id in audit() if id.startswith("panel-autohide/")], [])
+    error = refused("ApplyFix", "ss", ID, "autohide")
+    check("and no fix for it", lambda: error and error.split(": ", 1)[-1], "There is no such panel on an OLED display", hold=0)
+    check("so it stays always visible", hiding, "none")
     method("SetOutputType", "ss", uuid, "auto")
     check("back to OLED, it has one again", lambda: entry("current"), {"current": "none"})
 harness.finish()

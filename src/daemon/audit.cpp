@@ -315,14 +315,14 @@ print(JSON.stringify(found));
     });
 }
 
-void Auditor::applyFix(const QString &id, const QString &choice, const Done &done)
+void Auditor::applyFix(const QString &id, const QString &choice, const QStringList &oled, const Done &done)
 {
     const QString check = id.section(u'/', 0, 0);
     const QString target = id.section(u'/', 1);
     if (check == "screen-off"_L1 && profiles().contains(target)) {
         fixScreenOff(id, target, choice, done);
     } else if (check == "panel-autohide"_L1) {
-        fixPanel(id, target, choice, done);
+        fixPanel(id, target, choice, oled, done);
     } else if (id == "dark-theme"_L1) {
         fixTheme(choice, done);
     } else if (id == "panel-rest"_L1) {
@@ -459,7 +459,7 @@ Auditor::Entries Auditor::panels(const QString &found) const
     return entries;
 }
 
-void Auditor::fixPanel(const QString &id, const QString &panel, const QString &choice, const Done &done)
+void Auditor::fixPanel(const QString &id, const QString &panel, const QString &choice, const QStringList &oled, const Done &done)
 {
     bool number = false;
     const int containment = panel.toInt(&number);
@@ -470,7 +470,8 @@ void Auditor::fixPanel(const QString &id, const QString &panel, const QString &c
     const QString script =
         uR"(
 const panel = panelById(%1);
-if (panel) {
+// Only a panel that the audit lists: one on an OLED output.
+if (panel && %3.some(name => screenForConnector(name) >= 0 && screenForConnector(name) === panel.screen)) {
     const before = hidingOf(panel);
     if (before === 'none' || before === 'windowsgobelow') {
         panel.hiding = %2;
@@ -478,10 +479,10 @@ if (panel) {
     print(before);
 }
 )"_s.arg(containment)
-            .arg(json(choice));
+            .arg(json(choice), json(QJsonArray::fromStringList(oled)));
     evaluate(this, script, [this, id, choice, done](const QString &before, const QString &error) {
         if (!error.isEmpty() || before.isEmpty() || s_hiding.contains(before)) {
-            done(!error.isEmpty() ? error : before.isEmpty() ? u"There is no such panel"_s : s_nothingToFix);
+            done(!error.isEmpty() ? error : before.isEmpty() ? u"There is no such panel on an OLED display"_s : s_nothingToFix);
             return;
         }
         remember(id, before, choice);

@@ -408,7 +408,7 @@ QList<QVariantMap> Daemon::Audit()
 void Daemon::ApplyFix(const QString &id, const QString &choice)
 {
     setDelayedReply(true);
-    m_auditor.applyFix(id, choice, answer(message()));
+    m_auditor.applyFix(id, choice, oledOutputs(), answer(message()));
 }
 
 void Daemon::UndoFix(const QString &id)

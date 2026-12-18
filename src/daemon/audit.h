@@ -39,7 +39,7 @@ public:
 
     /** One entry per check and target. @p oled are the connectors of the OLED displays, those whose panels count. */
     void review(const QStringList &oled, const std::function<void(const Entries &)> &done);
-    void applyFix(const QString &id, const QString &choice, const Done &done);
+    void applyFix(const QString &id, const QString &choice, const QStringList &oled, const Done &done);
     void undoFix(const QString &id, const Done &done);
 
 private Q_SLOTS:
@@ -65,7 +65,7 @@ private:
     void fixScreenOff(const QString &id, const QString &profile, const QString &choice, const Done &done);
     void undoScreenOff(const QString &id, const QString &profile, const Done &done);
     Entries panels(const QString &found) const;
-    void fixPanel(const QString &id, const QString &panel, const QString &choice, const Done &done);
+    void fixPanel(const QString &id, const QString &panel, const QString &choice, const QStringList &oled, const Done &done);
     void undoPanel(const QString &id, const QString &panel, const Done &done);
     QVariantMap darkTheme() const;
     void fixTheme(const QString &choice, const Done &done);
