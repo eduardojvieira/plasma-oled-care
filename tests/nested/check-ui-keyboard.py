@@ -16,6 +16,7 @@ import ui
 from harness import check
 
 harness.sandbox()
+harness.require_tools("kcmshell6", "plasmawindowed")
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 

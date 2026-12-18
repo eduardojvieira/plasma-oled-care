@@ -118,6 +118,19 @@ oledcare_add_nested_test(plasma.audit
 )
 set_tests_properties(nested.plasma.audit PROPERTIES TIMEOUT 600)
 
+# The module and the applet, used with the keyboard and read through AT-SPI. In English: the tests look for its strings.
+set(_ui "OLEDCARE_KCM=$<TARGET_FILE:kcm_oledcare>" "OLEDCARE_APPLET=$<TARGET_PROPERTY:applet,PACKAGE_DIR>" LANGUAGE=en
+    LC_ALL=C.UTF-8)
+oledcare_add_nested_test(ui.keyboard COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-ui-keyboard.py ENVIRONMENT ${_ui})
+oledcare_add_nested_test(ui.preview
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-kcm-preview.py
+    ENVIRONMENT ${_ui} "EFFECT=${PROJECT_SOURCE_DIR}/src/effect" "OLEDCARE_BIN=$<TARGET_FILE_DIR:oledcared>"
+)
+oledcare_add_nested_test(plasma.applet COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-plasma-applet.py ENVIRONMENT PLASMA=1 ${_ui})
+# Waits twice for the cache of KPackage, 20 s.
+oledcare_add_nested_test(plasma.tray COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-plasma-tray.py ENVIRONMENT PLASMA=1 ${_ui})
+set_tests_properties(nested.plasma.tray PROPERTIES TIMEOUT 300)
+
 # Installs everything into a temporary prefix and uses it from there.
 oledcare_add_nested_test(install
     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-install.py

@@ -16,6 +16,7 @@ from harness import check, gray
 from screenshot import Shot
 
 harness.sandbox()
+harness.require_tools("kcmshell6")
 import accessibility as a11y  # noqa: E402  After sandbox(): it pins the accessibility bus.
 from fake_input import KEY_ESC, KEY_LEFT, KEY_RIGHT, KEY_SPACE, FakeInput  # noqa: E402
 

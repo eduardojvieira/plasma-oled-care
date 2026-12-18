@@ -24,7 +24,10 @@ def _pin_bus():
     box = os.path.realpath(harness.sandbox())
     if os.environ.get("DISPLAY"):
         sys.exit("Refusing to run with DISPLAY set: libatspi could take the accessibility bus of that X server.")
-    address = harness.call("org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus", "GetAddress")[0]
+    try:
+        address = harness.call("org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus", "GetAddress")[0]
+    except harness.GLib.Error as error:
+        harness.skip(f"there is no accessibility bus: install at-spi2-core ({error.message})")
     path = re.match(r"unix:path=([^,;]+)", address)
     if not path or not os.path.realpath(urllib.parse.unquote(path.group(1))).startswith(box + os.sep):
         sys.exit(f"Refusing to run: the accessibility bus {address} is not a socket of this box.")
@@ -38,8 +41,11 @@ ADDRESS = _pin_bus()
 
 import gi  # noqa: E402  After the address is pinned: libatspi reads it once.
 
-gi.require_version("Atspi", "2.0")
-from gi.repository import Atspi  # noqa: E402
+try:
+    gi.require_version("Atspi", "2.0")
+    from gi.repository import Atspi  # noqa: E402
+except (ImportError, ValueError) as error:
+    harness.skip(f"the Atspi typelib of at-spi2-core is not installed ({error})")
 
 Atspi.init()
 Role, State = Atspi.Role, Atspi.StateType
@@ -51,7 +57,11 @@ class Registry(harness.Client):
     """at-spi2-registryd, which the accessibility bus would start through systemd. There is none in the box."""
 
     def __init__(self):
-        super().__init__("at-spi2-registryd", "/usr/lib/at-spi2-registryd")
+        found = [path for path in ("/usr/lib/at-spi2-registryd", "/usr/libexec/at-spi2-registryd",
+                                   "/usr/lib/at-spi2-core/at-spi2-registryd") if os.access(path, os.X_OK)]
+        if not found:
+            harness.skip("at-spi2-registryd is not installed")
+        super().__init__("at-spi2-registryd", found[0])
         time.sleep(1)
 
 
