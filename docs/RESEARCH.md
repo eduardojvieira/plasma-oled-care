@@ -138,6 +138,30 @@ Se contrastó con los 143 283 EDID digitales de [linuxhw/EDID](https://github.co
 
 **Sin comprobar**: la lectura de `panel_type`. Ningún conector de la máquina de desarrollo tiene esa propiedad; el nombre y los valores salen de la fuente del kernel.
 
+### Medido en la fase 3: auditoría (RF6)
+
+Fuentes leídas: powerdevil y plasma-workspace 6.8.4. PowerDevil no corre en la caja, porque necesita el bus del sistema: las pruebas usan uno simulado (`fakepowerdevil.py`, `fakebrightness.py`).
+
+| Pregunta | Resultado | Consecuencia |
+|---|---|---|
+| ¿Relee PowerDevil `powerdevilrc` cuando cambia? | No lo vigila. `refreshStatus()` llama a `reparseConfiguration()` y después a `loadProfile(true)`, que es donde `DPMS::loadAction` toma el tiempo de apagado. `reparseConfiguration()` solo recarga los ajustes globales. Leído | El daemon escribe el archivo y llama a `refreshStatus`. El PowerDevil simulado anota la llamada con el archivo tal como estaba: ya tenía el valor nuevo |
+| ¿Qué significa "nunca" en `powerdevilrc`? | `TurnOffDisplayWhenIdle=false` o un tiempo negativo. El mínimo efectivo es 30 s. Sin clave: 600, 300 y 120 s en `AC`, `Battery` y `LowBattery`; en modo tableta, 600, 120 y 60. Leído | El daemon usa los de escritorio |
+| ¿Dice el script de Plasma el modo de un panel? | No siempre: `panel.hiding` devuelve `none` también para `windowsgobelow`, porque a `Panel::hiding()` le falta ese caso. Medido con `plasmashell` en la caja | El daemon lo distingue con `panelVisibility=3` de `[PlasmaViews][Panel N]`. Desde el script, `ConfigFile('plasmashellrc')` lee la misma copia en memoria que usa `plasmashell`, así que el valor está al día |
+| ¿Funciona `plasma-apply-colorscheme` sin memoria escribible y ejecutable? | Sí. Se probó con el daemon bajo `PR_SET_MDWE`, que heredan sus hijos. Control: con esa restricción, un `mmap` escribible y ejecutable falla; sin ella, funciona | `dark-theme` se aplica desde el daemon. Es una `QGuiApplication` que no muestra nada: el daemon la lanza con `QT_QPA_PLATFORM=offscreen` y no depende de KWin |
+| ¿Avisa `org.kde.ScreenBrightness` de los cambios? | Sí. PowerDevil emite `PropertiesChanged` en el objeto de cada pantalla, con `Brightness`, y también con `MaxBrightness` si cambia el rango. Leído | El daemon pregunta una vez al aparecer el servicio y luego solo escucha. La prueba comprueba que no vuelve a preguntar |
+| ¿Funciona `org_kde_kwin_dpms` en el KWin anidado? | Sí. `set(off)` apaga la salida virtual y KWin envía `mode`. Al mover el puntero con `fake_input`, se enciende. Medido | "Apagar pantalla ahora" se prueba de verdad, y `panel-rest` sigue esos avisos |
+| ¿Despierta más el daemon por la auditoría? | No. En 600 s con intervalo de 180 s: 4 despertares del hilo principal y 4 del de D-Bus, con y sin un servicio de brillo seguido tras un `Audit()`. 0 despertares en 10 s después de `Audit()` | RN2 se mantiene |
+| ¿Cómo se prueba un día entero, o una suspensión? | Con `fixtures/movedclock.c` (`LD_PRELOAD`), que adelanta los relojes del daemon: el tiempo despierto mueve todos, y el suspendido solo el de pared y `CLOCK_BOOTTIME` | Medias de brillo de 24 h, 8 h sin descanso, suspensiones cortas y largas, y 11 min con el daemon parado, en segundos |
+
+**Suspensión.** El tiempo encendida se mide con `CLOCK_MONOTONIC`, que se detiene al suspender, y el descanso con `CLOCK_BOOTTIME`, que no. Si KWin avisa de que apaga la pantalla al suspender, el descanso se cuenta como pantalla apagada; si no avisa, como suspensión. El resultado es el mismo: 10 min o más son un descanso. Comprobado solo con los relojes desplazados, no con una suspensión real.
+
+**Sin comprobar**:
+
+- Que el PowerDevil real aplique el tiempo nuevo tras `refreshStatus`.
+- Si KWin manda `mode` de apagado al suspender.
+- Si un panel ejecuta su compensación durante una suspensión, cuando puede estar sin corriente. La auditoría lo cuenta como descanso.
+- El brillo de una pantalla real: `display0` es la primera que conoce PowerDevil. Con un monitor externo por DDC/CI puede no ser el panel OLED.
+
 ## 3. Qué hace ASUS
 
 **Portátiles (MyASUS)**, según [ASUS](https://www.asus.com/us/content/3-biggest-oled-display-concerns-and-how-asus-resolves-them/) y su [blog](https://www.asus.com/us/blog/3-things-to-know-before-buying-an-oled-laptop/):
@@ -191,3 +215,4 @@ El código de `kwin-effects-oled-paneldim` se leyó antes de la fase 1. Usa la m
 6. `panel_type` en un equipo con amdgpu y un kernel que lo ofrezca.
 7. Que una pausa con hora termina a tiempo tras una suspensión real.
 8. Que tocar una pantalla táctil termina la guardia. KWin lo cuenta como actividad (leído); el banco no simula toques.
+9. Auditoría: que PowerDevil aplique el apagado tras `refreshStatus`, el brillo de `display0` en un equipo con varias pantallas, y `panel-rest` con una suspensión real.

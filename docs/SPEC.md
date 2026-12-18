@@ -150,7 +150,8 @@ Servicio `org.plasmaoledcare.Daemon`, objeto `/Daemon`, interfaz `org.plasmaoled
 | `SetOutputType(s uuid, s tipo)` | método | `oled`, `lcd` o `auto` |
 | `EnableEffect()` | método | Escribe `[Plugins] oledcareEnabled=true` en `kwinrc` con aviso (`KConfig::Notify`), como Efectos de escritorio. KWin lo carga al momento y en cada inicio de sesión, aunque el usuario lo hubiera desactivado allí |
 | `Preview(a{sv})`, `StopPreview()` | métodos | Muestra `PanelDim`, `TargetDim`, `GuardPanelDim` o `GuardScreenDim` (de 0 a 1) en lugar de los guardados; si hay uno de la guardia, con la guardia. Dura hasta `StopPreview()`, hasta que quien llamó deja el bus o hasta 15 s después de la última llamada. El KCM la renueva cada 5 s, así que también acaba si se cuelga |
-| `Audit()` → `aa{sv}`, `ApplyFix(s id, s opción)`, `UndoFix(s id)` | métodos | Auditoría de ajustes (RF6) |
+| `Audit()` → `aa{sv}` | método | Auditoría de ajustes (RF6). No cambia nada. Una entrada por comprobación y objetivo: `id`, `check`, `target`, `ok`, `current`, `undoable`, `undoBlocked` y `previous`. Según la comprobación, también `proposed`; `currentName`, `proposedName` y `previousName` (`dark-theme`); `since`, `complete` y `available` (`brightness`). Detalle en el XML |
+| `ApplyFix(s id, s opción)`, `UndoFix(s id)` | métodos | Aplica el arreglo de una entrada que no está bien y contesta al terminar. La opción es `autohide` o `dodgewindows` en `panel-autohide`, y vacía en las demás. `UndoFix` devuelve exactamente lo que había, también tras reiniciar el daemon, y falla si alguien lo cambió después |
 | `Reset()` | método | Devuelve la pantalla a su estado normal: borra el grupo del efecto y queda en pausa hasta `Resume()`. Da error si no puede escribir `kwinrc` |
 
 Los cambios se anuncian con `PropertiesChanged`. KWin no avisa cuando un efecto se carga o se descarga: el daemon mira `EffectState` al arrancar, al volver KWin, en cada tic mientras no funcione, y al leer la propiedad.
@@ -163,6 +164,8 @@ Los cambios se anuncian con `PropertiesChanged`. KWin no avisa cuando un efecto 
 | `set-type <conector> <oled\|lcd\|auto>` | Elige el tipo de una pantalla. Admite también su identidad |
 | `pause [90s\|15m\|1h]`, `resume` | Pausa y reanudación |
 | `reset` | Como `Reset()`. Si el daemon no está o no responde, lo hace por su cuenta: es lo que ejecuta `ExecStopPost` |
+| `audit` | La auditoría (RF6): cada entrada con su valor, el propuesto y la orden que lo aplica o lo deshace. Sale con 0 aunque haya recomendaciones |
+| `fix <id> [opción]`, `undo <id>` | Como `ApplyFix` y `UndoFix` |
 
 Sale con 1 si algo falla y con 2 si no entiende la orden. Nunca arranca el daemon.
 
@@ -248,17 +251,27 @@ Los valores por defecto son decisiones de diseño, no resultados medidos. Deben 
 
 ### RF6. Auditoría de ajustes
 
-Lista recomendaciones con su estado y un botón por arreglo. **Nunca cambia nada sin pulsarlo.**
+Lista recomendaciones con su estado y un botón por arreglo. **Nunca cambia nada sin pulsarlo**: `Audit()` solo lee, y cada arreglo muestra el valor actual y el que pondrá.
 
 | ID | Comprobación | Arreglo |
 |---|---|---|
-| `screen-off` | Apagado de pantalla desactivado o mayor de 10 min, por perfil de energía | 5 min |
-| `panel-autohide` | Panel siempre visible en una salida OLED | Auto-ocultar o esquivar ventanas |
+| `screen-off/<perfil>` | Apagado de pantalla desactivado o mayor de 10 min, en `[<perfil>][Display]` de `powerdevilrc`. Perfil `AC`; `Battery` y `LowBattery`, solo si el equipo tiene batería | 5 min |
+| `panel-autohide/<panel>` | Panel siempre visible (`none` o `windowsgobelow`) en una salida OLED | Auto-ocultar o esquivar ventanas |
 | `dark-theme` | Esquema de color claro | Esquema oscuro equivalente |
 | `brightness` | Brillo medio del último día mayor del 80 % | Solo consejo |
 | `panel-rest` | Más de 8 h de pantalla encendida sin 10 min apagada | Botón "Apagar pantalla ahora" |
 
 `panel-rest` explica que muchos paneles ejecutan su compensación con la pantalla apagada. No afirma que nuestro software la ejecute.
+
+**Deshacer.** `ApplyFix` guarda lo que había, también las claves que faltaban, en el estado del daemon (`$XDG_STATE_HOME/oledcaredstaterc`), así que se puede deshacer tras reiniciarlo. `UndoFix` solo actúa si nadie ha cambiado el valor desde el arreglo; si no, lo deja y la entrada lo indica (`undoBlocked`). `brightness` y `panel-rest` no tienen nada que deshacer. Un arreglo de una entrada que ya está bien se rechaza.
+
+**Cómo se comprueba cada una**
+
+- `screen-off`: "Nunca" es `TurnOffDisplayWhenIdle=false` o un tiempo negativo, y PowerDevil no baja de 30 s. Sin las claves valen los valores por defecto de PowerDevil 6.8 en un escritorio: 10, 5 y 2 min; en modo tableta usa otros, que no se tienen en cuenta. La batería se busca en `/sys/class/power_supply`, solo para leer: la de un ratón (`scope=Device`) no cuenta. PowerDevil no vigila el archivo: tras escribirlo, el daemon llama a `refreshStatus`, que recarga el perfil; `reparseConfiguration` no basta.
+- `panel-autohide`: con `evaluateScript` de `plasmashell`, para los paneles cuya pantalla (`screenForConnector`) es una salida OLED. El script de Plasma 6.8 dice `none` también para `windowsgobelow`: el daemon lee el modo que `plasmashell` guarda en `plasmashellrc`, de modo que deshacer devuelve `windowsgobelow` y no `none`. Sin `plasmashell` no hay entradas de paneles.
+- `dark-theme`: un esquema es claro si la luminancia relativa de su fondo de ventana (`[Colors:Window] BackgroundNormal`) es 0.18 o más, es decir, L\* 50. Nunca por el nombre: un esquema negro llamado "Light" es oscuro. Se propone el esquema oscuro cuyo identificador comparte el prefijo más largo con el actual; sin ninguno, Breeze oscuro. Se aplica con `plasma-apply-colorscheme`, y deshacer vuelve al anterior por su nombre. Ese programa hereda las restricciones de la unidad, `MemoryDenyWriteExecute` incluida, y funciona con ellas.
+- `brightness`: `Brightness` y `MaxBrightness` de `org.kde.ScreenBrightness`, objeto `/org/kde/ScreenBrightness/display0`. El daemon pregunta una vez al aparecer el servicio y después solo sigue `PropertiesChanged`: sin sondeo (RN2). La media pondera cada brillo por el tiempo con la pantalla encendida y el equipo despierto. El historial se guarda al salir el daemon y se carga al arrancar; `since` dice desde cuándo hay datos y `complete`, si cubren el día entero.
+- `panel-rest`: con el modo de `org_kde_kwin_dpms` de cada salida; la pantalla está apagada cuando lo están todas. El tiempo encendida se mide con el reloj monótono, así que una suspensión no cuenta como tiempo encendida, y si dura 10 min cuenta como descanso, igual que 10 min con el daemon parado (sesión cerrada o equipo apagado). El daemon no despierta para llevar la cuenta: la pone al día en cada cambio de la pantalla y en cada `Audit()`. "Apagar pantalla ahora" pide a KWin que apague todas las salidas hasta la siguiente entrada.
 
 ### RF7. Pausa
 
