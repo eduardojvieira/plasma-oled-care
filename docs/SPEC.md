@@ -150,7 +150,7 @@ Servicio `org.plasmaoledcare.Daemon`, objeto `/Daemon`, interfaz `org.plasmaoled
 | `SetOutputType(s uuid, s tipo)` | método | `oled`, `lcd` o `auto` |
 | `EnableEffect()` | método | Escribe `[Plugins] oledcareEnabled=true` en `kwinrc` con aviso (`KConfig::Notify`), como Efectos de escritorio. KWin lo carga al momento y en cada inicio de sesión, aunque el usuario lo hubiera desactivado allí |
 | `Preview(a{sv})`, `StopPreview()` | métodos | Muestra `PanelDim`, `TargetDim`, `GuardPanelDim` o `GuardScreenDim` (de 0 a 1) en lugar de los guardados; si hay uno de la guardia, con la guardia. Dura hasta `StopPreview()`, hasta que quien llamó deja el bus o hasta 15 s después de la última llamada. El KCM la renueva cada 5 s, así que también acaba si se cuelga |
-| `Audit()` → `aa{sv}` | método | Auditoría de ajustes (RF6). No cambia nada. Una entrada por comprobación y objetivo: `id`, `check`, `target`, `ok`, `current`, `undoable`, `undoBlocked` y `previous`. Según la comprobación, también `proposed`; `currentName`, `proposedName` y `previousName` (`dark-theme`); `since`, `complete` y `available` (`brightness`). Detalle en el XML |
+| `Audit()` → `aa{sv}` | método | Auditoría de ajustes (RF6). No cambia nada. Una entrada por comprobación y objetivo: `id`, `check`, `target`, `ok` y `current`. Las que se pueden deshacer llevan además `undoable` y `undoBlocked`, y `previous` si hay un arreglo guardado. Según la comprobación, también `proposed`; `currentName`, `proposedName` y `previousName` (`dark-theme`); `since`, `complete` y `available` (`brightness`). Detalle en el XML |
 | `ApplyFix(s id, s opción)`, `UndoFix(s id)` | métodos | Aplica el arreglo de una entrada que no está bien y contesta al terminar. La opción es `autohide` o `dodgewindows` en `panel-autohide`, y vacía en las demás. `UndoFix` devuelve exactamente lo que había, también tras reiniciar el daemon, y falla si alguien lo cambió después |
 | `Reset()` | método | Devuelve la pantalla a su estado normal: borra el grupo del efecto y queda en pausa hasta `Resume()`. Da error si no puede escribir `kwinrc` |
 
@@ -263,7 +263,7 @@ Lista recomendaciones con su estado y un botón por arreglo. **Nunca cambia nada
 
 `panel-rest` explica que muchos paneles ejecutan su compensación con la pantalla apagada. No afirma que nuestro software la ejecute.
 
-**Deshacer.** `ApplyFix` guarda lo que había, también las claves que faltaban, en el estado del daemon (`$XDG_STATE_HOME/oledcaredstaterc`), así que se puede deshacer tras reiniciarlo. `UndoFix` solo actúa si nadie ha cambiado el valor desde el arreglo; si no, lo deja y la entrada lo indica (`undoBlocked`). `brightness` y `panel-rest` no tienen nada que deshacer. Un arreglo de una entrada que ya está bien se rechaza.
+**Deshacer.** `ApplyFix` guarda lo que había, también las claves que faltaban, en el estado del daemon (`$XDG_STATE_HOME/oledcaredstaterc`), así que se puede deshacer tras reiniciarlo. `UndoFix` solo actúa si nadie ha cambiado el valor desde el arreglo; si no, lo deja y la entrada lo indica (`undoBlocked`). `brightness` y `panel-rest` no tienen nada que deshacer. Un arreglo de una entrada que ya está bien se rechaza, salvo el de `panel-rest`: apagar la pantalla siempre se puede. También el de un panel que no está en una salida OLED, que no tiene entrada.
 
 **Cómo se comprueba cada una**
 

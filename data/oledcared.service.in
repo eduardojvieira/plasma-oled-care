@@ -17,7 +17,8 @@ RestartSec=1
 TimeoutStopSec=10
 Slice=background.slice
 
-# It only talks to D-Bus and Wayland, reads /sys and /dev/dri, and writes two files in ~/.config.
+# It only talks to D-Bus and Wayland, reads /sys and /dev/dri, and writes its settings and state in ~/.config and
+# ~/.local/state, and, when the user applies a fix of the audit, the setting it fixes.
 # Nothing here needs user namespaces, which some distributions do not allow.
 NoNewPrivileges=yes
 RestrictAddressFamilies=AF_UNIX

@@ -65,7 +65,8 @@
       <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QList&lt;QVariantMap&gt;"/>
     </method>
     <!--
-        Applies the fix of an entry of Audit() that is not ok, and answers once it is done. choice: autohide or
+        Applies the fix of an entry of Audit() that is not ok, and answers once it is done; panel-rest, which turns the
+        screen off, also when it is ok. choice: autohide or
         dodgewindows for panel-autohide, else empty. Keeps the value before in the state of the daemon, for UndoFix()
     -->
     <method name="ApplyFix">
