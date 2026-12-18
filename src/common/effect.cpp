@@ -87,6 +87,19 @@ State queryState()
     return supported ? State::NotLoaded : State::Unsupported;
 }
 
+QStringList loaded()
+{
+    const QDBusReply<QVariant> reply = ask<QVariant>(message(u"org.freedesktop.DBus.Properties"_s, u"Get"_s, {u"org.kde.kwin.Effects"_s, u"loadedEffects"_s}));
+    return reply.isValid() ? reply.value().toStringList() : QStringList();
+}
+
+bool enable()
+{
+    const auto config = openConfig();
+    config->group(u"Plugins"_s).writeEntry(s_name + "Enabled"_L1, true, KConfig::Notify);
+    return config->sync();
+}
+
 std::unique_ptr<KConfig> openConfig()
 {
     return std::make_unique<KConfig>(u"kwinrc"_s, KConfig::SimpleConfig);

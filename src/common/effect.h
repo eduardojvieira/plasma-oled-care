@@ -52,6 +52,12 @@ bool write(const QVariantMap &parameters);
  */
 void reconfigure();
 
+/** The ids of the effects that KWin has loaded; none if it does not answer. */
+QStringList loaded();
+
+/** Turns the effect on where Desktop Effects does: KWin loads it at once, and at every login. */
+bool enable();
+
 /** Deletes every parameter, so that the effect leaves the screens alone. Needs no daemon. Imports the keys before, if needed. */
 bool reset(Settings &settings);
 

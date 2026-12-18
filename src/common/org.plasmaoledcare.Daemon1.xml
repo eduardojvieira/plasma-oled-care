@@ -11,13 +11,18 @@
     <property name="Enabled" type="b" access="read"/>
     <!-- Seconds since 1970; 0 if it is not paused, -1 if it is until Resume() -->
     <property name="PausedUntil" type="x" access="read"/>
-    <!-- uuid, connector, label, type (oled, lcd, unknown), source (user, drm, displayid, database, none), confirmed -->
+    <!--
+        uuid, connector, label, type (oled, lcd, unknown), source (user, drm, displayid, database, none), confirmed,
+        and autoType and autoSource: what type and source would be without the choice of the user
+    -->
     <property name="Outputs" type="aa{sv}" access="read">
       <annotation name="org.qtproject.QtDBus.QtTypeName" value="QList&lt;QVariantMap&gt;"/>
     </property>
     <!-- loaded, not-loaded, not-installed, unsupported or unknown. Reading it asks KWin again -->
     <property name="EffectState" type="s" access="read"/>
     <property name="SenseAvailable" type="b" access="read"/>
+    <!-- Ids of other loaded KWin effects that change the brightness too, such as diminactive. Reading it asks KWin again -->
+    <property name="OtherDimmingEffects" type="as" access="read"/>
     <!-- 0 seconds: until Resume() -->
     <method name="Pause">
       <arg name="seconds" type="u" direction="in"/>
@@ -30,5 +35,31 @@
     </method>
     <!-- Restores the screens, deletes the parameters of the effect and pauses until Resume() -->
     <method name="Reset"/>
+    <!-- Turns the effect on in kwinrc [Plugins], where KWin also looks at the next login -->
+    <method name="EnableEffect"/>
+    <!--
+        Shows these brightness parameters (PanelDim, TargetDim, GuardPanelDim, GuardScreenDim) instead of the saved ones,
+        with the static guard if there is one of its own. Lasts until StopPreview(), until the caller leaves the bus, or
+        15 s after the last call
+    -->
+    <method name="Preview">
+      <arg name="parameters" type="a{sv}" direction="in"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.In0" value="QVariantMap"/>
+    </method>
+    <method name="StopPreview"/>
+    <!-- Reviews other settings (RF6) and changes nothing. One entry per check and target: see docs/SPEC.md -->
+    <method name="Audit">
+      <arg name="entries" type="aa{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QList&lt;QVariantMap&gt;"/>
+    </method>
+    <!-- Applies the fix of an entry of Audit(); choice is one of its choices, or empty. Keeps the value before -->
+    <method name="ApplyFix">
+      <arg name="id" type="s" direction="in"/>
+      <arg name="choice" type="s" direction="in"/>
+    </method>
+    <!-- Puts back the value before ApplyFix(), if nobody changed it since -->
+    <method name="UndoFix">
+      <arg name="id" type="s" direction="in"/>
+    </method>
   </interface>
 </node>

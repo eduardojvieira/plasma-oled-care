@@ -62,6 +62,8 @@ struct Display {
     QString label = {};
     PanelType type = PanelType::Unknown;
     Source source = Source::None;
+    PanelType autoType = PanelType::Unknown; ///< What it would be without the choice of the user.
+    Source autoSource = Source::None;
 
     /** Whether nobody needs to ask the user. */
     bool isConfirmed() const;

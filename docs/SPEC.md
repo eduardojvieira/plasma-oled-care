@@ -142,12 +142,15 @@ Servicio `org.plasmaoledcare.Daemon`, objeto `/Daemon`, interfaz `org.plasmaoled
 |---|---|---|
 | `Stage`, `Enabled` | propiedades `i`, `b` | Estado. `Stage`, como en el contrato con el efecto |
 | `PausedUntil` | propiedad `x` | Segundos desde 1970; 0 sin pausa, -1 hasta reanudar |
-| `Outputs` | propiedad `aa{sv}` | `uuid`, `connector`, `label`, `type`, `source`, `confirmed` |
+| `Outputs` | propiedad `aa{sv}` | `uuid`, `connector`, `label`, `type`, `source`, `confirmed`, y `autoType` y `autoSource`: lo que serían `type` y `source` sin la elección del usuario |
 | `EffectState` | propiedad `s` | `loaded`, `not-loaded`, `not-installed`, `unsupported` (KWin compone sin aceleración gráfica) o `unknown` (KWin no responde). Al leerla se vuelve a preguntar a KWin |
 | `SenseAvailable` | propiedad `b` | Plugin cargado y compatible |
+| `OtherDimmingEffects` | propiedad `as` | Otros efectos de KWin cargados que también cambian el brillo: `diminactive`. No cuenta `dimscreen`, que viene cargado por defecto y solo actúa detrás de los diálogos de contraseña. Al leerla se vuelve a preguntar a KWin |
 | `Pause(u segundos)`, `Resume()` | métodos | 0 segundos = hasta reanudar |
 | `SetOutputType(s uuid, s tipo)` | método | `oled`, `lcd` o `auto` |
-| `Audit()` → `aa{sv}`, `ApplyFix(s id)` | métodos | Fase 3. Auditoría de ajustes |
+| `EnableEffect()` | método | Escribe `[Plugins] oledcareEnabled=true` en `kwinrc` con aviso (`KConfig::Notify`), como Efectos de escritorio. KWin lo carga al momento y en cada inicio de sesión, aunque el usuario lo hubiera desactivado allí |
+| `Preview(a{sv})`, `StopPreview()` | métodos | Muestra `PanelDim`, `TargetDim`, `GuardPanelDim` o `GuardScreenDim` (de 0 a 1) en lugar de los guardados; si hay uno de la guardia, con la guardia. Dura hasta `StopPreview()`, hasta que quien llamó deja el bus o hasta 15 s después de la última llamada. El KCM la renueva cada 5 s, así que también acaba si se cuelga |
+| `Audit()` → `aa{sv}`, `ApplyFix(s id, s opción)`, `UndoFix(s id)` | métodos | Auditoría de ajustes (RF6) |
 | `Reset()` | método | Devuelve la pantalla a su estado normal: borra el grupo del efecto y queda en pausa hasta `Resume()`. Da error si no puede escribir `kwinrc` |
 
 Los cambios se anuncian con `PropertiesChanged`. KWin no avisa cuando un efecto se carga o se descarga: el daemon mira `EffectState` al arrancar, al volver KWin, en cada tic mientras no funcione, y al leer la propiedad.

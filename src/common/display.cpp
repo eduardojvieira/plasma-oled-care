@@ -141,12 +141,14 @@ Display Display::detect(const Connector &connector, PanelType choice, const Pane
         if (type == PanelType::Unknown) {
             return false;
         }
-        display.type = type;
-        display.source = source;
+        display.autoType = type;
+        display.autoSource = source;
         return true;
     };
-    settle(choice, Source::User) || settle(connector.drmType, Source::Drm)
-        || (edid && (settle(edid->declared, Source::DisplayId) || settle(database.lookup(*edid), Source::Database)));
+    settle(connector.drmType, Source::Drm) || (edid && (settle(edid->declared, Source::DisplayId) || settle(database.lookup(*edid), Source::Database)));
+    const bool chosen = choice != PanelType::Unknown;
+    display.type = chosen ? choice : display.autoType;
+    display.source = chosen ? Source::User : display.autoSource;
     return display;
 }
 

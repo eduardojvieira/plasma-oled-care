@@ -19,12 +19,19 @@ using namespace std::chrono_literals;
 
 static constexpr qlonglong s_untilResumed = -1;
 
+// dimscreen also dims, but only behind the dialogs that ask for a password.
+static const QStringList s_dimmingEffects = {u"diminactive"_s};
+
+static const QStringList s_previewKeys = {u"PanelDim"_s, u"TargetDim"_s, u"GuardPanelDim"_s, u"GuardScreenDim"_s};
+static constexpr auto s_previewTimeout = 15s; // System Settings renews it every 5 s: see Daemon1.xml.
+
 Daemon::Daemon(QObject *parent)
     : QObject(parent)
     , m_settingsWatcher(KConfigWatcher::create(m_settings.sharedConfig()))
     , m_database(PanelDatabase::builtIn())
     , m_guard(m_session)
     , m_kwin(u"org.kde.KWin"_s, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForRegistration)
+    , m_previewCaller(QString(), QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForUnregistration)
 {
     m_settings.importEffectKeys();
     connect(m_settingsWatcher.get(), &KConfigWatcher::configChanged, this, [this] {
@@ -37,6 +44,9 @@ Daemon::Daemon(QObject *parent)
     m_effectWait.setSingleShot(true);
     connect(&m_effectWait, &QTimer::timeout, this, &Daemon::waitForEffect);
     connect(&m_pauseEnd, &WallTimer::timeout, this, &Daemon::checkPause);
+    m_previewEnd.setSingleShot(true);
+    connect(&m_previewEnd, &QTimer::timeout, this, &Daemon::StopPreview);
+    connect(&m_previewCaller, &QDBusServiceWatcher::serviceUnregistered, this, &Daemon::StopPreview);
 
     connect(&m_guard, &Guard::changed, this, &Daemon::update);
     connect(&m_session, &WaylandSession::ready, this, &Daemon::onReady);
@@ -137,6 +147,12 @@ void Daemon::apply()
     if (!m_guard.isScreenFree()) {
         parameters[u"GuardScreenDim"_s] = 1.0;
     }
+    if (!m_preview.isEmpty()) {
+        // A brightness of the guard is chosen by looking at the guard.
+        const bool guard = m_preview.contains(u"GuardPanelDim"_s) || m_preview.contains(u"GuardScreenDim"_s);
+        parameters.insert(m_preview);
+        parameters[u"Stage"_s] = int(guard ? Effect::Stage::Guard : Effect::Stage::Active);
+    }
     if (Effect::write(parameters)) {
         Effect::reconfigure();
     }
@@ -192,6 +208,8 @@ QList<QVariantMap> Daemon::outputs() const
             {u"type"_s, nameOf(display.type)},
             {u"source"_s, nameOf(display.source)},
             {u"confirmed"_s, display.isConfirmed()},
+            {u"autoType"_s, nameOf(display.autoType)},
+            {u"autoSource"_s, nameOf(display.autoSource)},
         };
     }
     return list;
@@ -261,6 +279,73 @@ void Daemon::Reset()
     }
 }
 
+QStringList Daemon::otherDimmingEffects()
+{
+    m_otherDimming.clear();
+    for (const QString &id : Effect::loaded()) {
+        if (s_dimmingEffects.contains(id)) {
+            m_otherDimming += id;
+        }
+    }
+    publish();
+    return m_otherDimming;
+}
+
+void Daemon::EnableEffect()
+{
+    if (!Effect::enable()) {
+        sendErrorReply(QDBusError::Failed, u"Could not write kwinrc"_s);
+        return;
+    }
+    m_effectWait.start(0ms); // KWin loads it in a moment, and does not tell.
+}
+
+void Daemon::Preview(const QVariantMap &parameters)
+{
+    QVariantMap preview;
+    for (const auto &[key, value] : parameters.asKeyValueRange()) {
+        bool number = false;
+        const double level = value.toDouble(&number);
+        if (!s_previewKeys.contains(key) || !number || level < 0 || level > 1) {
+            sendErrorReply(QDBusError::InvalidArgs, u"Only %1 can be previewed, from 0 to 1"_s.arg(s_previewKeys.join(u", "_s)));
+            return;
+        }
+        preview.insert(key, level);
+    }
+    if (preview.isEmpty()) {
+        StopPreview();
+        return;
+    }
+    m_preview = preview;
+    m_previewCaller.setWatchedServices({message().service()});
+    m_previewEnd.start(s_previewTimeout);
+    apply();
+}
+
+void Daemon::StopPreview()
+{
+    m_previewEnd.stop();
+    m_previewCaller.setWatchedServices({});
+    if (!std::exchange(m_preview, {}).isEmpty()) {
+        apply();
+    }
+}
+
+QList<QVariantMap> Daemon::Audit()
+{
+    return {};
+}
+
+void Daemon::ApplyFix(const QString &id, const QString &)
+{
+    sendErrorReply(QDBusError::InvalidArgs, u"There is no check \"%1\""_s.arg(id));
+}
+
+void Daemon::UndoFix(const QString &id)
+{
+    sendErrorReply(QDBusError::InvalidArgs, u"There is no check \"%1\""_s.arg(id));
+}
+
 void Daemon::publish()
 {
     const QVariantMap now = {
@@ -269,6 +354,7 @@ void Daemon::publish()
         {u"PausedUntil"_s, m_pausedUntil},
         {u"Outputs"_s, QVariant::fromValue(outputs())},
         {u"EffectState"_s, Effect::nameOf(m_effectState)},
+        {u"OtherDimmingEffects"_s, m_otherDimming},
     };
     QVariantMap changed;
     for (const auto &[name, value] : now.asKeyValueRange()) {

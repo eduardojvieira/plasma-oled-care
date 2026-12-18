@@ -28,6 +28,7 @@ class Daemon : public QObject, protected QDBusContext
     Q_PROPERTY(QList<QVariantMap> Outputs READ outputs)
     Q_PROPERTY(QString EffectState READ effectState)
     Q_PROPERTY(bool SenseAvailable READ isSenseAvailable)
+    Q_PROPERTY(QStringList OtherDimmingEffects READ otherDimmingEffects)
 
 public:
     explicit Daemon(QObject *parent = nullptr);
@@ -41,12 +42,19 @@ public:
     QList<QVariantMap> outputs() const;
     QString effectState();
     bool isSenseAvailable() const;
+    QStringList otherDimmingEffects();
 
 public Q_SLOTS:
     void Pause(uint seconds);
     void Resume();
     void SetOutputType(const QString &uuid, const QString &type);
     void Reset();
+    void EnableEffect();
+    void Preview(const QVariantMap &parameters);
+    void StopPreview();
+    QList<QVariantMap> Audit();
+    void ApplyFix(const QString &id, const QString &choice);
+    void UndoFix(const QString &id);
 
 private:
     void onReady(const QStringList &connectors);
@@ -75,6 +83,10 @@ private:
     OledCare::Effect::State m_effectState = OledCare::Effect::State::Unknown;
     WallTimer m_tick;
     QTimer m_effectWait;
+    QStringList m_otherDimming;
+    QVariantMap m_preview; ///< Parameters shown instead of the saved ones.
+    QTimer m_previewEnd;
+    QDBusServiceWatcher m_previewCaller;
     WallTimer m_pauseEnd;
     qlonglong m_pausedUntil = 0;
     bool m_released = false; ///< Since Reset(), until Resume(): the parameters of the effect are not written.
