@@ -73,6 +73,17 @@ def find_module(files):
     with open(desktop) as file:
         command = shlex.split(next(line.split("=", 1)[1] for line in file if line.startswith("Exec=")))
     check("which opens it with kcmshell6", lambda: command, ["kcmshell6", plugin], hold=0)
+    # The application launcher does not read external modules: see check-plasma-launcher.py.
+    launcher = [path for path in added if path.endswith("/applications/org.plasmaoledcare.kcm.desktop")]
+    check("and with an entry for the application launcher", lambda: len(launcher), 1, hold=0)
+    with open(launcher[0]) as file:
+        entry = file.read().splitlines()
+    check("that opens the module too, and is not hidden",
+          lambda: (f'Exec=kcmshell6 "{plugin}"' in entry, [line for line in entry if line.startswith(("NoDisplay", "Hidden"))]),
+          (True, []), hold=0)
+    if shutil.which("desktop-file-validate"):
+        check("and is a valid desktop file", lambda: subprocess.run(["desktop-file-validate", launcher[0]], text=True,
+                                                                     stdout=subprocess.PIPE).stdout, "", hold=0)
     # What the applet does: KCMLauncher.openSystemSettings("kcm_oledcare").
     with harness.Client("systemsettings", "systemsettings", "kcm_oledcare", **ui.DESKTOP) as settings:
         settings.wait_until(lambda: set(ui.CAPTIONS) & set(ui.windows()), "System Settings to open the module")
@@ -99,6 +110,9 @@ with harness.Panel("panel") as panel:
           lambda got: {"oledcared", "oledcarectl", "oledcared.service"} <= set(got), describe="with its unit", hold=0)
     connect_monitor("Virtual-0", "lcd-undeclared-dell")
     control = from_unit("ExecStopPost")[0]
+    check("the unit tells the daemon which module its notifications open",
+          lambda: from_unit("Environment"), ["OLEDCARE_KCM=" + next(path for path in files if path.endswith("/kcm_oledcare.so"))],
+          hold=0)
     with Daemon(*from_unit("ExecStart")):
         check("it goes on with what was written by hand", lambda: get("Outputs")[0]["type"], "oled")
         check("and the panel is still dimmed", panel_red, gray(0.6), tolerance=2)

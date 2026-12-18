@@ -10,6 +10,8 @@ install(CODE "
     cmake_path(ABSOLUTE_PATH OLEDCARE_DAEMON BASE_DIRECTORY \"\${prefix}\" NORMALIZE)
     set(OLEDCARE_CTL \"${KDE_INSTALL_BINDIR}/oledcarectl\")
     cmake_path(ABSOLUTE_PATH OLEDCARE_CTL BASE_DIRECTORY \"\${prefix}\" NORMALIZE)
+    set(OLEDCARE_KCM \"${KDE_INSTALL_PLUGINDIR}/plasma/kcms/systemsettings/kcm_oledcare.so\")
+    cmake_path(ABSOLUTE_PATH OLEDCARE_KCM BASE_DIRECTORY \"\${prefix}\" NORMALIZE)
     set(unit \"${KDE_INSTALL_SYSTEMDUSERUNITDIR}/oledcared.service\")
     cmake_path(ABSOLUTE_PATH unit BASE_DIRECTORY \"\${prefix}\" NORMALIZE)
     message(STATUS \"Installing: \$ENV{DESTDIR}\${unit}\")

@@ -10,6 +10,8 @@ After=graphical-session.target
 Type=dbus
 BusName=org.plasmaoledcare.Daemon
 ExecStart="@OLEDCARE_DAEMON@"
+# What the "Configure…" button of its notifications opens.
+Environment="OLEDCARE_KCM=@OLEDCARE_KCM@"
 # Also when it crashes or is killed: the screen must not stay dimmed.
 ExecStopPost="@OLEDCARE_CTL@" reset
 Restart=on-failure

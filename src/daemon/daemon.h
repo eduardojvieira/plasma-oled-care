@@ -64,6 +64,7 @@ private:
     void onKWinStarted();
     void detect();
     void askTypes();
+    void openSettings();
     void setType(const QString &uuid, OledCare::PanelType type, const QString &label);
     void update();
     void apply();

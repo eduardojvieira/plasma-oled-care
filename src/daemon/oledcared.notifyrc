@@ -11,3 +11,10 @@ Name[es]=¿Es OLED una pantalla?
 Comment=A display looks OLED by its model name only
 Comment[es]=Una pantalla parece OLED solo por el nombre del modelo
 Action=Popup
+
+[Event/welcome]
+Name=Protection started for the first time
+Name[es]=La protección ha empezado por primera vez
+Comment=Says once that the displays are protected and where the settings are
+Comment[es]=Indica una vez que las pantallas están protegidas y dónde está la configuración
+Action=Popup

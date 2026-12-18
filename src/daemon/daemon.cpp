@@ -16,6 +16,7 @@
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDateTime>
+#include <QProcess>
 
 #include <algorithm>
 
@@ -37,9 +38,9 @@ Daemon::Daemon(QObject *parent)
     , m_database(PanelDatabase::builtIn())
     , m_guard(m_session)
     , m_auditor(m_session)
+    , m_notifications(u"org.freedesktop.Notifications"_s, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForRegistration)
     , m_kwin(u"org.kde.KWin"_s, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForRegistration)
     , m_previewCaller(QString(), QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForUnregistration)
-    , m_notifications(u"org.freedesktop.Notifications"_s, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForRegistration)
 {
     m_settings.importEffectKeys();
     connect(m_settingsWatcher.get(), &KConfigWatcher::configChanged, this, [this] {
@@ -140,6 +141,13 @@ void Daemon::askTypes()
     if (!QDBusConnection::sessionBus().interface()->isServiceRegistered(m_notifications.watchedServices().constFirst())) {
         return;
     }
+    const auto configure = [this](KNotification *notification) {
+        connect(notification->addAction(i18nc("@action:button opens the settings", "Configure…")),
+                &KNotificationAction::activated,
+                this,
+                &Daemon::openSettings);
+    };
+    bool asking = false;
     KConfigGroup asked = KSharedConfig::openStateConfig()->group(u"AskedType"_s);
     for (const Display &display : std::as_const(m_displays)) {
         if (display.source != Source::Database || asked.readEntry(display.id, false)) {
@@ -159,7 +167,39 @@ void Daemon::askTypes()
         connect(notification->addAction(i18n("No, it is not")), &KNotificationAction::activated, this, [this, uuid, label] {
             setType(uuid, PanelType::Lcd, label);
         });
+        configure(notification);
         notification->sendEvent();
+        asking = true;
+    }
+
+    // Once, so that somebody who has just installed it learns that it is at work and that it has settings. A question
+    // already says both.
+    KConfigGroup state = KSharedConfig::openStateConfig()->group(u"General"_s);
+    if (state.readEntry("Welcomed", false)) {
+        return;
+    }
+    state.writeEntry("Welcomed", true);
+    state.sync();
+    if (asking) {
+        return;
+    }
+    const QStringList oled = oledOutputs();
+    auto *notification = new KNotification(u"welcome"_s, KNotification::Persistent, this);
+    notification->setTitle(i18n("Plasma OLED Care"));
+    notification->setText(oled.isEmpty() ? i18n("None of your displays looks OLED, so nothing is protected. If one is, say so in the settings.")
+                                         : i18n("Your OLED display is now protected: the taskbar is dimmed and moves a few pixels from time to "
+                                                "time. You can change how in the settings."));
+    configure(notification);
+    notification->sendEvent();
+}
+
+// With systemd-run, out of this unit: its restrictions would reach the module, which needs memory that is writable and
+// executable for QML, and stopping the daemon would close it.
+void Daemon::openSettings()
+{
+    const QString module = qEnvironmentVariable("OLEDCARE_KCM", u"kcm_oledcare"_s); // The unit gives the installed plugin.
+    if (!QProcess::startDetached(u"systemd-run"_s, {u"--user"_s, u"--collect"_s, u"--quiet"_s, u"kcmshell6"_s, module})) {
+        qCWarning(OLEDCARE) << "Could not run systemd-run to open the settings";
     }
 }
 
