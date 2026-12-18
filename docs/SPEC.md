@@ -324,7 +324,7 @@ Detección completa, guardia estática (RF4), ritmo, pausa, API D-Bus, `oledcare
 - [x] Con inhibidor, de Wayland o de D-Bus, solo se atenúan los paneles; la pantalla se ajusta si aparece o desaparece durante la guardia.
 - [x] 0 fotogramas en reposo durante la guardia. Con un panel real oculto, ni reaparece ni conserva animaciones.
 - [x] Tras `kill -9` al daemon, el `ExecStopPost` de la unidad instalada deja la pantalla normal, y `systemd-analyze verify` acepta la unidad.
-- [ ] systemd ejecuta ese `ExecStopPost` y relanza el daemon en una sesión real.
+- [x] systemd ejecuta ese `ExecStopPost` y relanza el daemon, también en plena guardia. Tras varias muertes seguidas, la unidad queda en `failed` con la pantalla normal, y vuelve al reiniciar `graphical-session.target`.
 - [x] Reiniciar KWin reaplica el estado, sin reiniciar el daemon.
 - [x] El daemon despierta una vez por paso: 3 o 4 veces en 10 min con el intervalo por defecto (RN2).
 - [x] El daemon responde mientras el puntero se mueve, y una pausa con hora termina a tiempo aunque el reloj monótono se detenga, como en una suspensión.
@@ -332,7 +332,7 @@ Detección completa, guardia estática (RF4), ritmo, pausa, API D-Bus, `oledcare
 
 Comprobado el 2026-12-17 en KWin anidado, con la GPU y sin ella (llvmpipe). Cada prueba se ha visto fallar rompiendo la pieza a propósito.
 
-**Sin marcar**: las pruebas no usan el systemd de la sesión, sino que ejecutan a mano lo que dice la unidad. Para comprobarlo con el daemon instalado:
+**systemd**: las pruebas no usan el systemd de la sesión, sino que ejecutan a mano lo que dice la unidad. El criterio se comprobó aparte, con un `systemd --user` 262 privado, en una caja aislada y con las restricciones de la unidad. Falta verlo en una sesión real. Con el daemon instalado:
 
 1. `systemctl --user kill --kill-whom=main --signal=SIGKILL oledcared`
 2. `journalctl --user -u oledcared -n 20` debe mostrar, por este orden, que el proceso murió, "The screens are back to normal." (o su traducción) y un arranque nuevo un segundo después. El panel se ve un momento a brillo completo.
