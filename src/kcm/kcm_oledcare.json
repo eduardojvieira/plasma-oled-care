@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "Reduce the uneven wear of OLED displays",
+        "Description[es]": "Reducir el desgaste desigual de las pantallas OLED",
+        "Icon": "video-display",
+        "Name": "OLED Care",
+        "Name[es]": "Protección OLED"
+    },
+    "X-KDE-Keywords": "OLED,burn-in,pixel shift,panel,dim,brightness",
+    "X-KDE-Keywords[es]": "OLED,quemado,burn-in,desplazamiento,panel,atenuar,brillo",
+    "X-KDE-System-Settings-Parent-Category": "display",
+    "X-KDE-Weight": 90
+}

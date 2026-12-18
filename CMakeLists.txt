@@ -29,8 +29,8 @@ if(NOT cxx_std_23 IN_LIST CMAKE_CXX_COMPILE_FEATURES)
 endif()
 
 include(ECMQtDeclareLoggingCategory)
-find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS Core DBus)
-find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS Config CoreAddons I18n)
+find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS Core DBus Gui Quick)
+find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS Config CoreAddons GlobalAccel I18n KCMUtils Notifications)
 find_package(Wayland 1.18 REQUIRED COMPONENTS Client)
 find_package(WaylandScanner REQUIRED)
 find_package(WaylandProtocols 1.43 REQUIRED) # The first one with version 2 of ext-idle-notify-v1.

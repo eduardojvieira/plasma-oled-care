@@ -348,7 +348,7 @@ KWin no carga efectos scripted cuando compone por software (llvmpipe), y no avis
 
 KCM, applet, auditoría (RF6) y notificación de confirmación.
 
-- [ ] Todo lo que hace la CLI se puede hacer desde el KCM, y los cambios se ven al momento.
+- [ ] Todo lo que hace la CLI se puede hacer desde el KCM, salvo `reset`, y los cambios se ven al momento. `reset` es la salida de emergencia de `ExecStopPost`, para cuando el daemon no responde; con el daemon en marcha equivale a «Hasta reanudar», que sí está en el KCM.
 - [ ] Ningún arreglo se aplica sin pulsarlo, y cada uno indica qué cambia.
 - [ ] Utilizable solo con teclado y con lector de pantalla.
 - [ ] Sin aceleración gráfica, el KCM explica que la protección no puede actuar y por qué, en lugar de mostrarla como activa.

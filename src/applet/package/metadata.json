@@ -1,0 +1,22 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "eduardojvieira"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "State of the OLED protection, and a way to pause it",
+        "Description[es]": "Estado de la protección OLED, y cómo pausarla",
+        "EnabledByDefault": true,
+        "Icon": "video-display",
+        "Id": "org.plasmaoledcare.applet",
+        "License": "GPL-2.0-or-later",
+        "Name": "OLED Care",
+        "Name[es]": "Protección OLED"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "Hardware"
+}
