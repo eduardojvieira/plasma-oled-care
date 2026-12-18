@@ -128,6 +128,8 @@ set_tests_properties(nested.plasma.audit PROPERTIES TIMEOUT 600)
 set(_ui "OLEDCARE_KCM=$<TARGET_FILE:kcm_oledcare>" "OLEDCARE_APPLET=$<TARGET_PROPERTY:applet,PACKAGE_DIR>" LANGUAGE=en
     LC_ALL=C.UTF-8)
 oledcare_add_nested_test(ui.keyboard COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-ui-keyboard.py ENVIRONMENT ${_ui})
+# With a real screen reader, where there is one.
+oledcare_add_nested_test(ui.orca COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-ui-orca.py ENVIRONMENT ${_ui})
 oledcare_add_nested_test(ui.spanish COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-ui-spanish.py ENVIRONMENT ${_ui}
     "OLEDCARE_CATALOG=${CMAKE_BINARY_DIR}/locale/es/LC_MESSAGES/plasma_oled_care.mo")
 oledcare_add_nested_test(ui.preview
