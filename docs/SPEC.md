@@ -363,10 +363,10 @@ KWin no carga efectos scripted cuando compone por software (llvmpipe), y no avis
 
 KCM, applet, auditoría (RF6) y notificación de confirmación.
 
-- [ ] Todo lo que hace la CLI se puede hacer desde el KCM, salvo `reset`, y los cambios se ven al momento. `reset` es la salida de emergencia de `ExecStopPost`, para cuando el daemon no responde; con el daemon en marcha equivale a «Hasta reanudar», que sí está en el KCM.
-- [ ] Ningún arreglo se aplica sin pulsarlo, y cada uno indica qué cambia.
-- [ ] Utilizable solo con teclado y con lector de pantalla.
-- [ ] Sin aceleración gráfica, el KCM explica que la protección no puede actuar y por qué, en lugar de mostrarla como activa.
+- [x] Todo lo que hace la CLI se puede hacer desde el KCM, salvo `reset`, y los cambios se ven al momento. `reset` es la salida de emergencia de `ExecStopPost`, para cuando el daemon no responde; con el daemon en marcha equivale a «Hasta reanudar», que sí está en el KCM. La CLI admite además cualquier duración de pausa; el KCM ofrece las de RF7. Pruebas: `nested.ui.keyboard` (cada control llega al daemon), `nested.ui.preview` (el brillo se ve en pantalla al moverlo y vuelve sin «Aplicar») y `nested.kcm.service`.
+- [x] Ningún arreglo se aplica sin pulsarlo, y cada uno indica qué cambia. Pruebas: `nested.daemon-audit` y `nested.plasma.audit` (`Audit()` y las negativas no cambian ningún archivo; aplicar, comprobar y deshacer cada arreglo) y `nested.ui.keyboard` (abrir la auditoría solo lee; cada arreglo muestra el valor actual y el nuevo).
+- [ ] Utilizable solo con teclado y con lector de pantalla. Demostrado con teclado y por AT-SPI, que es lo que lee un lector de pantalla: Tab llega a cada control del KCM, de la auditoría y del applet, todos con nombre (`nested.ui.keyboard`, `nested.plasma.applet`). Sin probar con orca, que no está instalado.
+- [x] Sin aceleración gráfica, el KCM explica que la protección no puede actuar y por qué, en lugar de mostrarla como activa. Pruebas: `nested.ui.keyboard` y, para el daemon, `nested.daemon-effect.unsupported`, sin GPU.
 
 ### Fase 4. Publicación 1.0
 
