@@ -14,6 +14,7 @@ import subprocess
 import sys
 
 import harness
+import ui
 from daemon import Daemon, connect_monitor, get, kwinrc
 from harness import check, configure, gray
 from screenshot import Shot
@@ -53,6 +54,36 @@ def from_unit(key):
         return shlex.split(next(line.split("=", 1)[1] for line in file if line.startswith(key + "=")))
 
 
+def listed(**environment):
+    """Whether System Settings would show the module, as it reads them when it starts."""
+    output = subprocess.run(["systemsettings", "--list"], text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            timeout=30, env={**os.environ, **environment}).stdout
+    return any(line.split(" ", 1)[0] == "kcm_oledcare" for line in output.splitlines())
+
+
+def find_module(files):
+    """The ways System Settings can find a module that is not where Qt looks, as under ~/.local. Needs no root."""
+    plugin = next(path for path in files if path.endswith("/kcm_oledcare.so"))
+    plugins = plugin.removesuffix("/plasma/kcms/systemsettings/kcm_oledcare.so")
+    check("System Settings does not find the module by itself", listed, False, hold=0)
+    check("it does with QT_PLUGIN_PATH, which takes logging in again", lambda: listed(QT_PLUGIN_PATH=plugins), True, hold=0)
+    added = install("--component", "externalmodule")
+    check("or as an external module", listed, True, hold=0)
+    desktop = next(path for path in added if path.endswith("/externalmodules/kcm_oledcare.desktop"))
+    with open(desktop) as file:
+        command = shlex.split(next(line.split("=", 1)[1] for line in file if line.startswith("Exec=")))
+    check("which opens it with kcmshell6", lambda: command, ["kcmshell6", plugin], hold=0)
+    # What the applet does: KCMLauncher.openSystemSettings("kcm_oledcare").
+    with harness.Client("systemsettings", "systemsettings", "kcm_oledcare", **ui.DESKTOP) as settings:
+        settings.wait_until(lambda: set(ui.CAPTIONS) & set(ui.windows()), "System Settings to open the module")
+        check("System Settings opens it in a window of its own", lambda: bool(set(ui.CAPTIONS) & set(ui.windows())), True,
+              hold=0)
+        check("without warnings", lambda: [caption for caption in ui.windows() if caption.startswith("Warning")], [], hold=0)
+    # kcmshell6 outlives System Settings, as in a session. The path of the plugin is in this box: it is ours.
+    subprocess.run(["pkill", "-f", f"^kcmshell6 {plugin}$"], check=False)
+    return added
+
+
 with harness.Panel("panel") as panel:
     panel.wait_until(lambda: panel_red() == 255, "the panel to appear")
     check("not installed yet", loaded, False)
@@ -80,6 +111,10 @@ with harness.Panel("panel") as panel:
             check("oledcarectl speaks Spanish", lambda: "Protección: activa" in status.stdout, True, hold=0)
         else:
             print("info: this machine only has the C locale, so the translation is not checked", flush=True)
+    if shutil.which("systemsettings"):
+        files += find_module(files)
+    else:
+        print("info: systemsettings is not installed, so the ways it finds the module are not checked", flush=True)
     subprocess.run(from_unit("ExecStopPost"), check=True, timeout=20, stdout=subprocess.DEVNULL)
     check("without the daemon, the panel is back to normal", panel_red, 255)
     check("kwinrc keeps nothing of it", kwinrc, {})
