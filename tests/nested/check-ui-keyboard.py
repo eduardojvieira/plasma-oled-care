@@ -10,6 +10,7 @@ and show on the screen. The accessibility tree is read through AT-SPI, on the bu
 import os
 import subprocess
 import sys
+import time
 
 import harness
 import ui
@@ -39,7 +40,15 @@ MONITOR = {"uuid": "dell", "connector": "DP-2", "label": "Dell U2720Q", "type": 
            "confirmed": False, "autoType": "unknown", "autoSource": "none"}
 LAPTOP = {"uuid": "samsung", "connector": "eDP-1", "label": "Samsung ATNA60YV02-0", "type": "oled", "source": "database",
           "confirmed": False, "autoType": "oled", "autoSource": "database"}
-STATE = {"Outputs": [LAPTOP, MONITOR], "EffectState": "loaded", "Enabled": True, "PausedUntil": 0}
+AUDIT = [
+    {"id": "screen-off/AC", "check": "screen-off", "target": "AC", "ok": False, "current": 0, "proposed": 300},
+    {"id": "panel-autohide/2", "check": "panel-autohide", "target": "eDP-1", "ok": False, "current": "none"},
+    {"id": "dark-theme", "check": "dark-theme", "target": "", "ok": True, "current": "BreezeDark", "currentName": "Breeze Dark",
+     "proposed": "", "undoable": True, "previous": "BreezeLight", "previousName": "Breeze Light"},
+    {"id": "panel-rest", "check": "panel-rest", "target": "", "ok": False, "current": 9 * 3600},
+]
+STATE = {"Outputs": [LAPTOP, MONITOR], "EffectState": "loaded", "Enabled": True, "PausedUntil": 0, "Audit": AUDIT}
+CHANGES = ("ApplyFix", "UndoFix", "Pause", "Resume", "SetOutputType", "Preview", "EnableEffect", "Reset")
 
 
 def press(key):
@@ -132,7 +141,24 @@ with a11y.Registry(), ui.FakeDaemon(**STATE) as daemon:
         check("and resumes", lambda: called(daemon, "Resume"), [[]])
         check("the module says it no more", lambda: shown(app, "Protection is paused until"), False)
 
-        press(KEY_ESC)
+        before = daemon.calls()
+        check("the audit is reached with Tab", lambda: tab_to(app, "Review System Settings…"), True, hold=0)
+        press(KEY_SPACE)
+        check("and opens", lambda: shown(app, "Nothing changes until you press its button"), True)
+        check("opening it only reads", lambda: [call[0] for call in daemon.calls()[len(before):] if call[0] in CHANGES], [],
+              hold=1)
+        for button, call in (("Turn off the screen, on AC power: Apply", ["ApplyFix", "screen-off/AC", ""]),
+                             ("Panel on eDP-1: Dodge Windows", ["ApplyFix", "panel-autohide/2", "dodgewindows"]),
+                             ("Dark color scheme: Undo", ["UndoFix", "dark-theme"]),
+                             ("Rest of the panel: Turn Off Screen", ["ApplyFix", "panel-rest", ""])):
+            check(f"“{button}” is reached with Tab", lambda: tab_to(app, button), True, hold=0)
+            press(KEY_SPACE)
+            check("and reaches the daemon", lambda: call in daemon.calls(), True)
+
+        for _ in range(3):  # Back to the main page, then closed.
+            if kcm.process.poll() is None:
+                press(KEY_ESC)
+                time.sleep(0.5)
         kcm.wait_until(lambda: kcm.process.poll() is not None, "Escape to close the module")
 
     ui.install_applet()
