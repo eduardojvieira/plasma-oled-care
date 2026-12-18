@@ -10,6 +10,8 @@
 #include <KPluginFactory>
 
 #include <QAction>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
 
 #include <algorithm>
 
@@ -41,7 +43,10 @@ Kcm::Kcm(QObject *parent, const KPluginMetaData &metaData, const QVariantList &a
         m_service->setWatching(!m_daemon->isRunning());
         settingsChanged(); // A display may have appeared or gone.
     });
-    m_service->setWatching(!m_daemon->isRunning());
+    // Until the daemon answers it does not look running either, and its answer comes through changed().
+    if (!QDBusConnection::sessionBus().interface()->isServiceRegistered(u"org.plasmaoledcare.Daemon"_s)) {
+        m_service->setWatching(true);
+    }
 
     // Brightness is chosen by looking at it: the one being moved, with the guard if it is one of the guard.
     for (auto [signal, guard] : {std::pair{&OledCare::KcmSettings::PanelDimChanged, false},

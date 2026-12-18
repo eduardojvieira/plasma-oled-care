@@ -3,3 +3,4 @@
 
 add_subdirectory(unit)
 add_subdirectory(nested)
+add_subdirectory(kcm)

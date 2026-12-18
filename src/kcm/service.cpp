@@ -10,6 +10,7 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDBusVariant>
 
 using namespace Qt::StringLiterals;
@@ -96,10 +97,11 @@ void ServiceControl::refresh()
         auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
         connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *watcher) {
             watcher->deleteLater();
-            const QVariantMap properties = watcher->reply().arguments().value(0).toMap();
+            const QDBusPendingReply<QVariantMap> reply = *watcher; // Not toMap(): a{sv} arrives as a QDBusArgument.
+            const QVariantMap properties = reply.value();
             const QString load = properties.value(u"LoadState"_s).toString();
             const QString active = properties.value(u"ActiveState"_s).toString();
-            if (watcher->isError()) {
+            if (reply.isError()) {
                 setState(u"unknown"_s);
             } else if (load == "not-found"_L1) {
                 setState(u"missing"_s);
@@ -116,6 +118,7 @@ void ServiceControl::refresh()
 
 void ServiceControl::start()
 {
+    const bool failed = m_state == "failed"_L1 || m_state == "start-limit-hit"_L1;
     setState(u"starting"_s);
     const auto enableAndStart = [this] {
         // As "systemctl --user enable": so that it also starts at the next login.
@@ -123,7 +126,7 @@ void ServiceControl::start()
             manager(u"StartUnit"_s, {s_unitName, u"replace"_s}, {});
         });
     };
-    if (m_state == "failed"_L1 || m_state == "start-limit-hit"_L1) {
+    if (failed) {
         manager(u"ResetFailedUnit"_s, {s_unitName}, [enableAndStart](const QVariantList &) {
             enableAndStart();
         });

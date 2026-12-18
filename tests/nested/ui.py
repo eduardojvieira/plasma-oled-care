@@ -57,19 +57,32 @@ def apply_theme(name):
     harness.kwin("/KWin", "org.kde.KWin", "reconfigure")
 
 
-class FakeDaemon(harness.Client):
-    """fakedaemon.py with this state; set() changes it, calls() tells what the interface asked for."""
+class Fake(harness.Client):
+    """A fake service with this state; set() changes it, calls() tells what the interface asked for."""
+
+    script, service, path = None, None, None
 
     def __init__(self, **state):
-        super().__init__("fakedaemon", sys.executable, os.path.join(HERE, "fakedaemon.py"), json.dumps(state))
-        self.wait_until(lambda: harness.call("org.freedesktop.DBus", "/", "org.freedesktop.DBus", "NameHasOwner", "s", SERVICE)[0],
-                        "the fake daemon to appear on the bus")
+        name = self.script.removesuffix(".py")
+        super().__init__(name, sys.executable, os.path.join(HERE, self.script), json.dumps(state))
+        self.wait_until(lambda: harness.call("org.freedesktop.DBus", "/", "org.freedesktop.DBus", "NameHasOwner", "s", self.service)[0],
+                        f"{name} to appear on the bus")
 
     def set(self, **state):
-        harness.call(SERVICE, PATH, "org.plasmaoledcare.Test", "Set", "s", json.dumps(state))
+        harness.call(self.service, self.path, "org.plasmaoledcare.Test", "Set", "s", json.dumps(state))
 
     def calls(self):
-        return json.loads(harness.call(SERVICE, PATH, "org.plasmaoledcare.Test", "Calls")[0])
+        return json.loads(harness.call(self.service, self.path, "org.plasmaoledcare.Test", "Calls")[0])
+
+
+class FakeDaemon(Fake):
+    script, service, path = "fakedaemon.py", SERVICE, PATH
+
+
+class FakeSystemd(Fake):
+    """The unit of the daemon, as systemd --user would show it: see fakesystemd.py."""
+
+    script, service, path = "fakesystemd.py", "org.freedesktop.systemd1", "/org/freedesktop/systemd1"
 
 
 def kcm_path():
