@@ -4,8 +4,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma-oled-care\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 16:36-0300\n"
-"PO-Revision-Date: 2026-12-17 15:30-0300\n"
+"POT-Creation-Date: 2026-12-18 12:41-0300\n"
+"PO-Revision-Date: 2026-12-18 13:10-0300\n"
 "Last-Translator: eduardojvieira "
 "<11748124+eduardojvieira@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -14,6 +14,253 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#: src/applet/package/contents/ui/main.qml:92
+#: src/applet/package/contents/ui/main.qml:121
+#, kde-format
+msgid "Configure OLED Care…"
+msgstr "Configurar Protección OLED…"
+
+#: src/applet/package/contents/ui/main.qml:115
+#, kde-format
+msgid "OLED Care"
+msgstr "Protección OLED"
+
+#: src/applet/package/contents/ui/main.qml:204 src/kcm/ui/main.qml:362
+#, kde-format
+msgid "Pause:"
+msgstr "Pausar:"
+
+#: src/applet/package/contents/ui/main.qml:207
+#, kde-format
+msgid "15 min"
+msgstr "15 min"
+
+#: src/applet/package/contents/ui/main.qml:208 src/kcm/ui/main.qml:367
+#, kde-format
+msgid "Pause for 15 minutes"
+msgstr "Pausar 15 minutos"
+
+#: src/applet/package/contents/ui/main.qml:212 src/kcm/ui/main.qml:371
+#, kde-format
+msgid "1 hour"
+msgstr "1 hora"
+
+#: src/applet/package/contents/ui/main.qml:213 src/kcm/ui/main.qml:372
+#, kde-format
+msgid "Pause for 1 hour"
+msgstr "Pausar 1 hora"
+
+#: src/applet/package/contents/ui/main.qml:217 src/kcm/ui/main.qml:376
+#, kde-format
+msgid "Until resumed"
+msgstr "Hasta reanudar"
+
+#: src/applet/package/contents/ui/main.qml:218 src/kcm/ui/main.qml:377
+#, kde-format
+msgid "Pause until resumed"
+msgstr "Pausar hasta reanudar"
+
+#: src/applet/package/contents/ui/main.qml:228 src/common/qml/status.js:82
+#, kde-format
+msgid "Resume"
+msgstr "Reanudar"
+
+#: src/applet/package/contents/ui/main.qml:237
+#, kde-format
+msgid "Configure…"
+msgstr "Configurar…"
+
+#: src/common/qml/status.js:19
+#, kde-format
+msgid "Protection is paused until you resume it."
+msgstr "La protección está en pausa hasta que la reanudes."
+
+#: src/common/qml/status.js:22
+#, kde-format
+msgid "Protection is paused until %1."
+msgstr "La protección está en pausa hasta las %1."
+
+#: src/common/qml/status.js:27
+#, kde-format
+msgid "Dim Inactive"
+msgstr "Atenuar ventanas inactivas"
+
+#: src/common/qml/status.js:37
+#, kde-format
+msgid "The protection service is not installed. Reinstall Plasma OLED Care."
+msgstr ""
+"El servicio de protección no está instalado. Vuelve a instalar Plasma OLED "
+"Care."
+
+#: src/common/qml/status.js:42
+#, kde-format
+msgid ""
+"The protection service stopped after failing. The reason is in “journalctl --"
+"user -u oledcared”."
+msgstr ""
+"El servicio de protección se detuvo tras fallar. El motivo está en "
+"«journalctl --user -u oledcared»."
+
+#: src/common/qml/status.js:43
+#, kde-format
+msgid "Try Again"
+msgstr "Reintentar"
+
+#: src/common/qml/status.js:46
+#, kde-format
+msgid "The protection service is starting…"
+msgstr "El servicio de protección se está iniciando…"
+
+#: src/common/qml/status.js:48
+#, kde-format
+msgid ""
+"The protection service is not running, and systemd cannot be reached to "
+"start it."
+msgstr ""
+"El servicio de protección no está en marcha y no se puede contactar con "
+"systemd para iniciarlo."
+
+#: src/common/qml/status.js:52
+#, kde-format
+msgid "The protection service is not running: the displays are not protected."
+msgstr ""
+"El servicio de protección no está en marcha: las pantallas no están "
+"protegidas."
+
+#: src/common/qml/status.js:53
+#, kde-format
+msgid "Start"
+msgstr "Iniciar"
+
+#: src/common/qml/status.js:60
+#, kde-format
+msgid "The KWin effect “oledcare” is missing. Reinstall Plasma OLED Care."
+msgstr ""
+"Falta el efecto de KWin «oledcare». Vuelve a instalar Plasma OLED Care."
+
+#: src/common/qml/status.js:65
+#, kde-format
+msgid ""
+"KWin is drawing without graphics acceleration, and then it does not load "
+"effects like this one. Protection cannot act in this session."
+msgstr ""
+"KWin está dibujando sin aceleración gráfica, y así no carga efectos como "
+"este. La protección no puede actuar en esta sesión."
+
+#: src/common/qml/status.js:71
+#, kde-format
+msgid ""
+"The KWin effect “oledcare” is turned off, so nothing is dimmed or moved."
+msgstr ""
+"El efecto de KWin «oledcare» está desactivado, así que no se atenúa ni se "
+"mueve nada."
+
+#: src/common/qml/status.js:72
+#, kde-format
+msgid "Turn On"
+msgstr "Activar"
+
+#: src/common/qml/status.js:76
+#, kde-format
+msgid "KWin does not answer. It will be asked again when it comes back."
+msgstr "KWin no responde. Se le volverá a preguntar cuando vuelva."
+
+#: src/common/qml/status.js:80
+#, kde-format
+msgid "Protection is turned off: displays are neither dimmed nor moved."
+msgstr ""
+"La protección está desactivada: las pantallas no se atenúan ni se mueven."
+
+#: src/common/qml/status.js:86
+#, kde-format
+msgid ""
+"None of the connected displays is OLED, so there is nothing to protect. If "
+"one is, say so under “Displays”."
+msgstr ""
+"Ninguna de las pantallas conectadas es OLED, así que no hay nada que "
+"proteger. Si alguna lo es, indícalo en «Pantallas»."
+
+#: src/common/qml/status.js:93
+#, kde-format
+msgid "The KWin effect “%1” also changes the brightness, and adds to this one."
+msgstr "El efecto de KWin «%1» también cambia el brillo, y se suma a este."
+
+#: src/common/qml/status.js:104
+#, kde-format
+msgid "Displays not protected"
+msgstr "Pantallas sin proteger"
+
+#: src/common/qml/status.js:107
+#, kde-format
+msgid "Protection turned off"
+msgstr "Protección desactivada"
+
+#: src/common/qml/status.js:110
+#, kde-format
+msgid "Protection paused"
+msgstr "Protección en pausa"
+
+#: src/common/qml/status.js:114
+#, kde-format
+msgid "No OLED display"
+msgstr "Ninguna pantalla OLED"
+
+#: src/common/qml/status.js:117
+#, kde-format
+msgid "Protecting OLED displays"
+msgstr "Protegiendo las pantallas OLED"
+
+#: src/common/qml/status.js:126 src/ctl/main.cpp:109 src/kcm/ui/main.qml:189
+#, kde-format
+msgid "OLED"
+msgstr "OLED"
+
+#: src/common/qml/status.js:126
+#, kde-format
+msgid "OLED (probable)"
+msgstr "OLED (probable)"
+
+#: src/common/qml/status.js:128 src/kcm/ui/main.qml:190
+#, kde-format
+msgid "Not OLED"
+msgstr "No OLED"
+
+#: src/common/qml/status.js:130
+#, kde-format
+msgid "Unknown"
+msgstr "Desconocido"
+
+#: src/common/qml/status.js:138
+#, kde-format
+msgid "You said it is OLED."
+msgstr "Indicaste que es OLED."
+
+#: src/common/qml/status.js:138
+#, kde-format
+msgid "You said it is not OLED."
+msgstr "Indicaste que no es OLED."
+
+#: src/common/qml/status.js:140
+#, kde-format
+msgid "Its driver says so."
+msgstr "Lo indica su controlador."
+
+#: src/common/qml/status.js:142
+#, kde-format
+msgid "The display says so in its EDID."
+msgstr "La pantalla lo indica en su EDID."
+
+#: src/common/qml/status.js:144
+#, kde-format
+msgid "Its model name suggests it. It is protected until you say otherwise."
+msgstr ""
+"Lo sugiere el nombre del modelo. Se protege hasta que indiques lo contrario."
+
+#: src/common/qml/status.js:146
+#, kde-format
+msgid "Nothing says whether it is OLED, so it is not protected."
+msgstr "Nada indica si es OLED, así que no se protege."
 
 #: src/ctl/main.cpp:46
 #, kde-format
@@ -99,11 +346,6 @@ msgstr "activa, y atenuando la pantalla porque nadie la está usando"
 msgctxt "the protection is"
 msgid "on"
 msgstr "activa"
-
-#: src/ctl/main.cpp:109
-#, kde-format
-msgid "OLED"
-msgstr "OLED"
 
 #: src/ctl/main.cpp:109
 #, kde-format
@@ -244,9 +486,504 @@ msgstr "Efecto: %1"
 msgid ""
 "The service that protects OLED displays. systemd starts it. To control it, "
 "use oledcarectl."
-msgstr "El servicio que protege las pantallas OLED. Lo arranca systemd. Para controlarlo, usa oledcarectl."
+msgstr ""
+"El servicio que protege las pantallas OLED. Lo arranca systemd. Para "
+"controlarlo, usa oledcarectl."
 
 #: src/daemon/main.cpp:38
 #, kde-format
 msgid "It takes no arguments."
 msgstr "No admite argumentos."
+
+#: src/kcm/daemonclient.cpp:146
+#, kde-format
+msgid "The protection service could not do it: %1"
+msgstr "El servicio de protección no pudo hacerlo: %1"
+
+#: src/kcm/daemonclient.cpp:147
+#, kde-format
+msgid "The protection service is not running."
+msgstr "El servicio de protección no está en marcha."
+
+#: src/kcm/daemonclient.cpp:196
+#, kde-format
+msgid "Could not review the system settings: %1"
+msgstr "No se pudo revisar la configuración del sistema: %1"
+
+#: src/kcm/kcm.cpp:183
+#, kde-format
+msgid "Plasma OLED Care"
+msgstr "Plasma OLED Care"
+
+#: src/kcm/kcm.cpp:184
+#, kde-format
+msgid "Pause or Resume Protection"
+msgstr "Pausar o reanudar la protección"
+
+#: src/kcm/service.cpp:71
+#, kde-format
+msgid "systemd could not start the protection service: %1"
+msgstr "systemd no pudo iniciar el servicio de protección: %1"
+
+#: src/kcm/ui/AuditPage.qml:18
+#, kde-format
+msgid "System Settings"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:24
+#, kde-format
+msgctxt "@label the screen never turns off"
+msgid "never"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:28
+#, kde-format
+msgid "%1 min"
+msgid_plural "%1 min"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/kcm/ui/AuditPage.qml:31
+#, kde-format
+msgid "%1 h"
+msgid_plural "%1 h"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/kcm/ui/AuditPage.qml:32
+#, kde-format
+msgctxt "@label hours and minutes"
+msgid "%1 h %2 min"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:37
+#, kde-format
+msgid "hides automatically"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:38
+#, kde-format
+msgid "dodges windows"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:39
+#, kde-format
+msgid "windows go below"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:40
+#, kde-format
+msgid "always visible"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:46
+#, kde-format
+msgid "Turn off the screen, on AC power"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:47
+#, kde-format
+msgid "Turn off the screen, on battery"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:48
+#, kde-format
+msgid "Turn off the screen, on low battery"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:63
+#, kde-format
+msgid ""
+"A screen left on with a still picture wears unevenly. PowerDevil turns it "
+"off when nobody uses the computer."
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:65 src/kcm/ui/AuditPage.qml:84
+#, kde-format
+msgid "Apply"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:70
+#, kde-format
+msgid "Panel on %1"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:71
+#, kde-format
+msgid "A panel that is always visible is the most static part of the screen."
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:74
+#, kde-format
+msgid "Hide Automatically"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:75
+#, kde-format
+msgid "Dodge Windows"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:81
+#, kde-format
+msgid "Dark color scheme"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:81
+#, kde-format
+msgid "Light color scheme"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:82
+#, kde-format
+msgid "On OLED, light backgrounds make every pixel emit, and wear faster."
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:89
+#, kde-format
+msgid "Brightness"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:90
+#, kde-format
+msgid "The brightness of this screen cannot be read."
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:91
+#, kde-format
+msgid "There is no data yet."
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:92
+#, kde-format
+msgid "Lowering it is the most effective way to slow down wear."
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:93
+#, kde-format
+msgid "Average of the last day:"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:93
+#, kde-format
+msgid "Average since %1:"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:94
+#, kde-format
+msgctxt "@label percentage"
+msgid "%1%"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:99
+#, fuzzy, kde-format
+msgid "Rest of the panel"
+msgstr "Una de las de arriba."
+
+#: src/kcm/ui/AuditPage.qml:100
+#, kde-format
+msgid ""
+"Many OLED panels even out their wear while they stay off for 10 minutes. "
+"This program does not do it for them."
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:101
+#, kde-format
+msgid "On since it last rested:"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:103
+#, kde-format
+msgid "Turn Off Screen"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:115
+#, kde-format
+msgid ""
+"Nothing changes until you press its button, and every change can be undone."
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:167
+#, kde-format
+msgctxt "@label current value"
+msgid "Now:"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:183
+#, kde-format
+msgctxt "@label proposed value"
+msgid "Proposed:"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:197
+#, kde-format
+msgctxt "@label value before the fix"
+msgid "Before:"
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:207
+#, kde-format
+msgid "It was changed afterwards, so it cannot be undone from here."
+msgstr ""
+
+#: src/kcm/ui/AuditPage.qml:229
+#, kde-format
+msgid "Undo"
+msgstr ""
+
+#: src/kcm/ui/main.qml:57
+#, kde-format
+msgctxt "@label percentage of light"
+msgid "%1%"
+msgstr "%1 %"
+
+#: src/kcm/ui/main.qml:74
+#, kde-format
+msgctxt "@label number and unit"
+msgid "%1 %2"
+msgstr "%1 %2"
+
+#: src/kcm/ui/main.qml:137
+#, kde-format
+msgid "Protection:"
+msgstr "Protección:"
+
+#: src/kcm/ui/main.qml:138
+#, kde-format
+msgid "Protect OLED displays"
+msgstr "Proteger las pantallas OLED"
+
+#: src/kcm/ui/main.qml:149
+#, kde-format
+msgid "Displays"
+msgstr "Pantallas"
+
+#: src/kcm/ui/main.qml:154
+#, kde-format
+msgid "Displays:"
+msgstr "Pantallas:"
+
+#: src/kcm/ui/main.qml:155
+#, kde-format
+msgid "No display is connected."
+msgstr "No hay ninguna pantalla conectada."
+
+#: src/kcm/ui/main.qml:156
+#, kde-format
+msgid "They will appear when the protection service is running."
+msgstr "Aparecerán cuando el servicio de protección esté en marcha."
+
+#: src/kcm/ui/main.qml:184
+#, kde-format
+msgid "Type of the display on %1"
+msgstr "Tipo de la pantalla en %1"
+
+#: src/kcm/ui/main.qml:188
+#, kde-format
+msgid "Automatic: %1"
+msgstr "Automático: %1"
+
+#: src/kcm/ui/main.qml:214
+#, kde-format
+msgid "Panels"
+msgstr "Paneles"
+
+#: src/kcm/ui/main.qml:218
+#, kde-format
+msgid "Brightness:"
+msgstr "Brillo:"
+
+#: src/kcm/ui/main.qml:220
+#, kde-format
+msgid "Brightness of the panels"
+msgstr "Brillo de los paneles"
+
+#: src/kcm/ui/main.qml:223
+#, kde-format
+msgid "Full brightness while the pointer is over them"
+msgstr "Brillo completo mientras el puntero esté encima"
+
+#: src/kcm/ui/main.qml:229
+#, kde-format
+msgid "Move them:"
+msgstr "Moverlos:"
+
+#: src/kcm/ui/main.qml:233
+#, kde-format
+msgid "Up to"
+msgstr "Hasta"
+
+#: src/kcm/ui/main.qml:234
+#, kde-format
+msgid "Move the panels a few pixels from time to time"
+msgstr "Mover los paneles unos píxeles de vez en cuando"
+
+#: src/kcm/ui/main.qml:241
+#, kde-format
+msgctxt "@label unit: pixels"
+msgid "px"
+msgstr "px"
+
+#: src/kcm/ui/main.qml:245
+#, kde-format
+msgid "How far the panels move, in pixels"
+msgstr "Cuánto se mueven los paneles, en píxeles"
+
+#: src/kcm/ui/main.qml:247
+#, kde-format
+msgctxt "@label move up to 4 px every 3 min"
+msgid "every"
+msgstr "cada"
+
+#: src/kcm/ui/main.qml:251 src/kcm/ui/main.qml:328
+#, kde-format
+msgctxt "@label unit: minutes"
+msgid "min"
+msgstr "min"
+
+#: src/kcm/ui/main.qml:255
+#, kde-format
+msgid "Minutes between two moves"
+msgstr "Minutos entre dos movimientos"
+
+#: src/kcm/ui/main.qml:261
+#, kde-format
+msgid "Windows"
+msgstr "Ventanas"
+
+#: src/kcm/ui/main.qml:266
+#, kde-format
+msgid "Unfocused windows:"
+msgstr "Ventanas sin foco:"
+
+#: src/kcm/ui/main.qml:267
+#, kde-format
+msgid "Dim them"
+msgstr "Atenuarlas"
+
+#: src/kcm/ui/main.qml:275
+#, kde-format
+msgid "Brightness of unfocused windows"
+msgstr "Brillo de las ventanas sin foco"
+
+#: src/kcm/ui/main.qml:280
+#, kde-format
+msgid "Full screen:"
+msgstr "Pantalla completa:"
+
+#: src/kcm/ui/main.qml:281
+#, kde-format
+msgid ""
+"Stop protecting every display while a game or video is full screen on one"
+msgstr ""
+"Dejar de proteger todas las pantallas mientras un juego o un vídeo ocupe una "
+"a pantalla completa"
+
+#: src/kcm/ui/main.qml:288
+#, kde-format
+msgid "Fades:"
+msgstr "Fundidos:"
+
+#: src/kcm/ui/main.qml:292 src/kcm/ui/main.qml:301
+#, kde-format
+msgctxt "@label unit: milliseconds"
+msgid "ms"
+msgstr "ms"
+
+#: src/kcm/ui/main.qml:296
+#, kde-format
+msgid "Length of the fades, in milliseconds"
+msgstr "Duración de los fundidos, en milisegundos"
+
+#: src/kcm/ui/main.qml:298
+#, kde-format
+msgid "dim again after"
+msgstr "volver a atenuar tras"
+
+#: src/kcm/ui/main.qml:305
+#, kde-format
+msgid "Wait before dimming a panel again, in milliseconds"
+msgstr "Espera antes de volver a atenuar un panel, en milisegundos"
+
+#: src/kcm/ui/main.qml:311
+#, kde-format
+msgid "When nobody is looking"
+msgstr "Cuando nadie mira"
+
+#: src/kcm/ui/main.qml:315
+#, kde-format
+msgid "Static guard:"
+msgstr "Guardia estática:"
+
+#: src/kcm/ui/main.qml:319
+#, kde-format
+msgid "After"
+msgstr "Tras"
+
+#: src/kcm/ui/main.qml:320
+#, kde-format
+msgid "Dim more when nobody uses the computer"
+msgstr "Atenuar más cuando nadie use el equipo"
+
+#: src/kcm/ui/main.qml:332
+#, kde-format
+msgid "Minutes without use before the guard"
+msgstr "Minutos sin uso antes de la guardia"
+
+#: src/kcm/ui/main.qml:334
+#, kde-format
+msgid "without use"
+msgstr "sin uso"
+
+#: src/kcm/ui/main.qml:337
+#, kde-format
+msgid "Panels:"
+msgstr "Paneles:"
+
+#: src/kcm/ui/main.qml:340
+#, kde-format
+msgid "Brightness of the panels during the guard"
+msgstr "Brillo de los paneles durante la guardia"
+
+#: src/kcm/ui/main.qml:343
+#, kde-format
+msgid "Whole screen:"
+msgstr "Toda la pantalla:"
+
+#: src/kcm/ui/main.qml:346
+#, kde-format
+msgid "Brightness of the whole screen during the guard"
+msgstr "Brillo de toda la pantalla durante la guardia"
+
+#: src/kcm/ui/main.qml:349
+#, kde-format
+msgid ""
+"The whole screen is only dimmed when no application keeps it on, as a video "
+"player does."
+msgstr ""
+"Toda la pantalla solo se atenúa cuando ninguna aplicación la mantiene "
+"encendida, como hace un reproductor de vídeo."
+
+#: src/kcm/ui/main.qml:358
+#, kde-format
+msgid "Pause"
+msgstr "Pausa"
+
+#: src/kcm/ui/main.qml:366
+#, kde-format
+msgid "15 minutes"
+msgstr "15 minutos"
+
+#: src/kcm/ui/main.qml:383
+#, kde-format
+msgid "Pause or resume:"
+msgstr "Pausar o reanudar:"
+
+#: src/kcm/ui/main.qml:389
+#, kde-format
+msgid "Shortcut to pause or resume protection: %1"
+msgstr "Atajo para pausar o reanudar la protección: %1"
+
+#: src/kcm/ui/main.qml:400
+#, kde-format
+msgid "Review System Settings…"
+msgstr "Revisar la configuración del sistema…"
