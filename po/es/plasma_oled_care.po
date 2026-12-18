@@ -4,8 +4,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma-oled-care\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 12:46-0300\n"
-"PO-Revision-Date: 2026-12-18 13:10-0300\n"
+"POT-Creation-Date: 2026-12-18 13:21-0300\n"
+"PO-Revision-Date: 2026-12-18 15:00-0300\n"
 "Last-Translator: eduardojvieira "
 "<11748124+eduardojvieira@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -373,12 +373,185 @@ msgstr "    Si es OLED: oledcarectl set-type %1 oled"
 msgid "    This is only probable. To confirm it: oledcarectl set-type %1 %2"
 msgstr "    Es solo probable. Para confirmarlo: oledcarectl set-type %1 %2"
 
-#: src/ctl/main.cpp:121
+#: src/ctl/main.cpp:123 src/kcm/ui/AuditPage.qml:30
+#, kde-format
+msgid "%1 min"
+msgid_plural "%1 min"
+msgstr[0] "%1 min"
+msgstr[1] "%1 min"
+
+#: src/ctl/main.cpp:125 src/kcm/ui/AuditPage.qml:33
+#, kde-format
+msgid "%1 h"
+msgid_plural "%1 h"
+msgstr[0] "%1 h"
+msgstr[1] "%1 h"
+
+#: src/ctl/main.cpp:125
+#, kde-format
+msgctxt "hours and minutes"
+msgid "%1 h %2 min"
+msgstr "%1 h %2 min"
+
+#: src/ctl/main.cpp:130
+#, kde-format
+msgctxt "the panel"
+msgid "hides automatically"
+msgstr "se oculta automáticamente"
+
+#: src/ctl/main.cpp:131
+#, kde-format
+msgctxt "the panel"
+msgid "dodges windows"
+msgstr "esquiva las ventanas"
+
+#: src/ctl/main.cpp:132
+#, kde-format
+msgctxt "the panel"
+msgid "windows go below it"
+msgstr "las ventanas pasan por debajo"
+
+#: src/ctl/main.cpp:133
+#, kde-format
+msgctxt "the panel"
+msgid "always visible"
+msgstr "siempre visible"
+
+#: src/ctl/main.cpp:138
+#, kde-format
+msgctxt "power profile"
+msgid "on AC power"
+msgstr "con corriente"
+
+#: src/ctl/main.cpp:139
+#, kde-format
+msgctxt "power profile"
+msgid "on battery"
+msgstr "con batería"
+
+#: src/ctl/main.cpp:140
+#, kde-format
+msgctxt "power profile"
+msgid "on low battery"
+msgstr "con batería baja"
+
+#: src/ctl/main.cpp:155
+#, kde-format
+msgid "Turn off the screen %1"
+msgstr "Apagar la pantalla %1"
+
+#: src/ctl/main.cpp:158
+#, kde-format
+msgctxt "the screen turns off"
+msgid "never"
+msgstr "nunca"
+
+#: src/ctl/main.cpp:163 src/ctl/main.cpp:178
+#, kde-format
+msgid "Proposed: %1. To apply it: %2"
+msgstr "Propuesto: %1. Para aplicarlo: %2"
+
+#: src/ctl/main.cpp:166 src/kcm/ui/AuditPage.qml:72
+#, kde-format
+msgid "Panel on %1"
+msgstr "Panel en %1"
+
+#: src/ctl/main.cpp:170
+#, kde-format
+msgid "To hide it: %1 autohide, or to dodge windows: %1 dodgewindows"
+msgstr ""
+"Para ocultarlo: %1 autohide; para que esquive las ventanas: %1 dodgewindows"
+
+#: src/ctl/main.cpp:173
+#, kde-format
+msgid "Color scheme"
+msgstr "Esquema de color"
+
+#: src/ctl/main.cpp:175
+#, kde-format
+msgctxt "color scheme"
+msgid "%1, dark"
+msgstr "%1, oscuro"
+
+#: src/ctl/main.cpp:175
+#, kde-format
+msgctxt "color scheme"
+msgid "%1, light"
+msgstr "%1, claro"
+
+#: src/ctl/main.cpp:183
+#, kde-format
+msgid "Average brightness"
+msgstr "Brillo medio"
+
+#: src/ctl/main.cpp:184
+#, kde-format
+msgid "Average brightness of the last day"
+msgstr "Brillo medio del último día"
+
+#: src/ctl/main.cpp:185
+#, kde-format
+msgid "Average brightness since %1"
+msgstr "Brillo medio desde %1"
+
+#: src/ctl/main.cpp:186
+#, kde-format
+msgctxt "percentage"
+msgid "%1%"
+msgstr "%1 %"
+
+#: src/ctl/main.cpp:186
+#, kde-format
+msgid "no data yet"
+msgstr "aún no hay datos"
+
+#: src/ctl/main.cpp:186
+#, kde-format
+msgid "cannot be read"
+msgstr "no se puede leer"
+
+#: src/ctl/main.cpp:188 src/kcm/ui/AuditPage.qml:94
+#, kde-format
+msgid "Lowering it is the most effective way to slow down wear."
+msgstr "Bajarlo es lo más eficaz para frenar el desgaste."
+
+#: src/ctl/main.cpp:191
+#, kde-format
+msgid "On since the screen last stayed off for 10 minutes"
+msgstr "Encendida desde la última vez que estuvo 10 minutos apagada"
+
+#: src/ctl/main.cpp:193
+#, kde-format
+msgid ""
+"Many OLED panels even out their wear while they stay off. To turn off the "
+"screen now: %1"
+msgstr ""
+"Muchos paneles OLED igualan su desgaste mientras están apagados. Para apagar "
+"la pantalla ahora: %1"
+
+#: src/ctl/main.cpp:195
+#, kde-format
+msgctxt "id: what: how it is"
+msgid "%1: %2: %3"
+msgstr "%1: %2: %3"
+
+#: src/ctl/main.cpp:197
+#, kde-format
+msgid "Before the fix: %1. To undo it: oledcarectl undo %2"
+msgstr "Antes del arreglo: %1. Para deshacerlo: oledcarectl undo %2"
+
+#: src/ctl/main.cpp:199
+#, kde-format
+msgid "It was changed after the fix, so it cannot be undone from here."
+msgstr ""
+"Se cambió después del arreglo, así que no se puede deshacer desde aquí."
+
+#: src/ctl/main.cpp:208
 #, kde-format
 msgid "The service refused: %1"
 msgstr "El servicio lo ha rechazado: %1"
 
-#: src/ctl/main.cpp:128
+#: src/ctl/main.cpp:215
 #, kde-format
 msgid ""
 "The screens are back to normal. To protect them again: oledcarectl resume"
@@ -386,17 +559,17 @@ msgstr ""
 "Las pantallas han vuelto a la normalidad. Para volver a protegerlas: "
 "oledcarectl resume"
 
-#: src/ctl/main.cpp:133
+#: src/ctl/main.cpp:220
 #, kde-format
 msgid "Could not write kwinrc."
 msgstr "No se ha podido escribir kwinrc."
 
-#: src/ctl/main.cpp:135
+#: src/ctl/main.cpp:222
 #, kde-format
 msgid "The screens are back to normal."
 msgstr "Las pantallas han vuelto a la normalidad."
 
-#: src/ctl/main.cpp:151
+#: src/ctl/main.cpp:238
 #, kde-format
 msgid ""
 "Controls the protection of OLED displays.\n"
@@ -408,7 +581,14 @@ msgid ""
 "  pause [time]                              Stops for 90s, 15m, 1h... or "
 "until resume\n"
 "  resume                                    Ends the pause\n"
-"  reset                                     Brings the screens back to normal"
+"  reset                                     Brings the screens back to "
+"normal\n"
+"  audit                                     Reviews other settings that wear "
+"OLED displays\n"
+"  fix <id> [choice]                         Applies the fix of an entry of "
+"the audit\n"
+"  undo <id>                                 Puts back what there was before "
+"a fix"
 msgstr ""
 "Controla la protección de las pantallas OLED.\n"
 "\n"
@@ -420,39 +600,45 @@ msgstr ""
 "1h... o hasta resume\n"
 "  resume                                    Termina la pausa\n"
 "  reset                                     Devuelve las pantallas a la "
-"normalidad"
+"normalidad\n"
+"  audit                                     Revisa otros ajustes que "
+"desgastan las pantallas OLED\n"
+"  fix <id> [opción]                         Aplica el arreglo de una entrada "
+"de la auditoría\n"
+"  undo <id>                                 Devuelve lo que había antes de "
+"un arreglo"
 
-#: src/ctl/main.cpp:160
+#: src/ctl/main.cpp:250
 #, kde-format
 msgid "One of those above."
 msgstr "Una de las de arriba."
 
-#: src/ctl/main.cpp:161
+#: src/ctl/main.cpp:251
 #, kde-format
 msgid "Those of the command."
 msgstr "Los de la orden."
 
-#: src/ctl/main.cpp:187
+#: src/ctl/main.cpp:277
 #, kde-format
 msgid "\"%1\" is not a time. Use for example 90s, 15m or 1h."
 msgstr "«%1» no es un tiempo. Usa por ejemplo 90s, 15m o 1h."
 
-#: src/ctl/main.cpp:190
+#: src/ctl/main.cpp:281
 #, kde-format
 msgid "A command is missing."
 msgstr "Falta una orden."
 
-#: src/ctl/main.cpp:190
+#: src/ctl/main.cpp:281
 #, kde-format
 msgid "Not a command, or with the wrong arguments: %1"
 msgstr "No es una orden, o sus argumentos no son correctos: %1"
 
-#: src/ctl/main.cpp:193
+#: src/ctl/main.cpp:284
 #, kde-format
 msgid "\"%1\" is not a type. Use oled, lcd or auto."
 msgstr "«%1» no es un tipo. Usa oled, lcd o auto."
 
-#: src/ctl/main.cpp:196
+#: src/ctl/main.cpp:287
 #, kde-format
 msgid ""
 "The service is not running: nothing is protected. To start it: systemctl --"
@@ -461,25 +647,41 @@ msgstr ""
 "El servicio no está en marcha: no hay nada protegido. Para iniciarlo: "
 "systemctl --user start oledcared"
 
-#: src/ctl/main.cpp:207
+#: src/ctl/main.cpp:308 src/ctl/main.cpp:315
 #, kde-format
 msgid "The service does not answer: %1"
 msgstr "El servicio no responde: %1"
 
-#: src/ctl/main.cpp:215
+#: src/ctl/main.cpp:323
 #, kde-format
 msgid "There is no display \"%1\". See: oledcarectl status"
 msgstr "No hay ninguna pantalla «%1». Consulta: oledcarectl status"
 
-#: src/ctl/main.cpp:218
+#: src/ctl/main.cpp:326
 #, kde-format
 msgid "Protection: %1"
 msgstr "Protección: %1"
 
-#: src/ctl/main.cpp:219
+#: src/ctl/main.cpp:327
 #, kde-format
 msgid "Effect: %1"
 msgstr "Efecto: %1"
+
+#: src/daemon/daemon.cpp:152
+#, kde-format
+msgid "This display seems to be OLED, so it is being protected. Is that right?"
+msgstr ""
+"Parece que esta pantalla es OLED, así que se está protegiendo. ¿Es correcto?"
+
+#: src/daemon/daemon.cpp:155
+#, kde-format
+msgid "Yes, it is OLED"
+msgstr "Sí, es OLED"
+
+#: src/daemon/daemon.cpp:158
+#, kde-format
+msgid "No, it is not"
+msgstr "No, no lo es"
 
 #: src/daemon/main.cpp:33
 #, kde-format
@@ -494,6 +696,16 @@ msgstr ""
 #, kde-format
 msgid "It takes no arguments."
 msgstr "No admite argumentos."
+
+#: src/daemon/shortcut.cpp:36 src/kcm/kcm.cpp:188
+#, kde-format
+msgid "Plasma OLED Care"
+msgstr "Plasma OLED Care"
+
+#: src/daemon/shortcut.cpp:36 src/kcm/kcm.cpp:189
+#, kde-format
+msgid "Pause or Resume Protection"
+msgstr "Pausar o reanudar la protección"
 
 #: src/kcm/daemonclient.cpp:146
 #, kde-format
@@ -510,16 +722,6 @@ msgstr "El servicio de protección no está en marcha."
 msgid "Could not review the system settings: %1"
 msgstr "No se pudo revisar la configuración del sistema: %1"
 
-#: src/kcm/kcm.cpp:183
-#, kde-format
-msgid "Plasma OLED Care"
-msgstr "Plasma OLED Care"
-
-#: src/kcm/kcm.cpp:184
-#, kde-format
-msgid "Pause or Resume Protection"
-msgstr "Pausar o reanudar la protección"
-
 #: src/kcm/service.cpp:72
 #, kde-format
 msgid "systemd could not start the protection service: %1"
@@ -528,207 +730,190 @@ msgstr "systemd no pudo iniciar el servicio de protección: %1"
 #: src/kcm/ui/AuditPage.qml:18
 #, kde-format
 msgid "System Settings"
-msgstr ""
+msgstr "Configuración del sistema"
 
 #: src/kcm/ui/AuditPage.qml:24
 #, kde-format
 msgctxt "@label the screen never turns off"
 msgid "never"
-msgstr ""
+msgstr "nunca"
 
-#: src/kcm/ui/AuditPage.qml:28
-#, kde-format
-msgid "%1 min"
-msgid_plural "%1 min"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/kcm/ui/AuditPage.qml:31
-#, kde-format
-msgid "%1 h"
-msgid_plural "%1 h"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/kcm/ui/AuditPage.qml:32
+#: src/kcm/ui/AuditPage.qml:34
 #, kde-format
 msgctxt "@label hours and minutes"
 msgid "%1 h %2 min"
-msgstr ""
-
-#: src/kcm/ui/AuditPage.qml:37
-#, kde-format
-msgid "hides automatically"
-msgstr ""
-
-#: src/kcm/ui/AuditPage.qml:38
-#, kde-format
-msgid "dodges windows"
-msgstr ""
+msgstr "%1 h %2 min"
 
 #: src/kcm/ui/AuditPage.qml:39
 #, kde-format
-msgid "windows go below"
-msgstr ""
+msgid "hides automatically"
+msgstr "se oculta automáticamente"
 
 #: src/kcm/ui/AuditPage.qml:40
 #, kde-format
+msgid "dodges windows"
+msgstr "esquiva las ventanas"
+
+#: src/kcm/ui/AuditPage.qml:41
+#, kde-format
+msgid "windows go below"
+msgstr "las ventanas pasan por debajo"
+
+#: src/kcm/ui/AuditPage.qml:42
+#, kde-format
 msgid "always visible"
-msgstr ""
-
-#: src/kcm/ui/AuditPage.qml:46
-#, kde-format
-msgid "Turn off the screen, on AC power"
-msgstr ""
-
-#: src/kcm/ui/AuditPage.qml:47
-#, kde-format
-msgid "Turn off the screen, on battery"
-msgstr ""
+msgstr "siempre visible"
 
 #: src/kcm/ui/AuditPage.qml:48
 #, kde-format
-msgid "Turn off the screen, on low battery"
-msgstr ""
+msgid "Turn off the screen, on AC power"
+msgstr "Apagar la pantalla, con corriente"
 
-#: src/kcm/ui/AuditPage.qml:63
+#: src/kcm/ui/AuditPage.qml:49
+#, kde-format
+msgid "Turn off the screen, on battery"
+msgstr "Apagar la pantalla, con batería"
+
+#: src/kcm/ui/AuditPage.qml:50
+#, kde-format
+msgid "Turn off the screen, on low battery"
+msgstr "Apagar la pantalla, con batería baja"
+
+#: src/kcm/ui/AuditPage.qml:65
 #, kde-format
 msgid ""
 "A screen left on with a still picture wears unevenly. PowerDevil turns it "
 "off when nobody uses the computer."
 msgstr ""
+"Una pantalla encendida con una imagen fija se desgasta de forma desigual. "
+"PowerDevil la apaga cuando nadie usa el equipo."
 
-#: src/kcm/ui/AuditPage.qml:65 src/kcm/ui/AuditPage.qml:84
+#: src/kcm/ui/AuditPage.qml:67 src/kcm/ui/AuditPage.qml:86
 #, kde-format
 msgid "Apply"
-msgstr ""
+msgstr "Aplicar"
 
-#: src/kcm/ui/AuditPage.qml:70
-#, kde-format
-msgid "Panel on %1"
-msgstr ""
-
-#: src/kcm/ui/AuditPage.qml:71
+#: src/kcm/ui/AuditPage.qml:73
 #, kde-format
 msgid "A panel that is always visible is the most static part of the screen."
-msgstr ""
+msgstr "Un panel siempre visible es la parte más estática de la pantalla."
 
-#: src/kcm/ui/AuditPage.qml:74
+#: src/kcm/ui/AuditPage.qml:76
 #, kde-format
 msgid "Hide Automatically"
-msgstr ""
+msgstr "Ocultar automáticamente"
 
-#: src/kcm/ui/AuditPage.qml:75
+#: src/kcm/ui/AuditPage.qml:77
 #, kde-format
 msgid "Dodge Windows"
-msgstr ""
+msgstr "Esquivar las ventanas"
 
-#: src/kcm/ui/AuditPage.qml:81
+#: src/kcm/ui/AuditPage.qml:83
 #, kde-format
 msgid "Dark color scheme"
-msgstr ""
+msgstr "Esquema de color oscuro"
 
-#: src/kcm/ui/AuditPage.qml:81
+#: src/kcm/ui/AuditPage.qml:83
 #, kde-format
 msgid "Light color scheme"
-msgstr ""
+msgstr "Esquema de color claro"
 
-#: src/kcm/ui/AuditPage.qml:82
+#: src/kcm/ui/AuditPage.qml:84
 #, kde-format
 msgid "On OLED, light backgrounds make every pixel emit, and wear faster."
 msgstr ""
-
-#: src/kcm/ui/AuditPage.qml:89
-#, kde-format
-msgid "Brightness"
-msgstr ""
-
-#: src/kcm/ui/AuditPage.qml:90
-#, kde-format
-msgid "The brightness of this screen cannot be read."
-msgstr ""
+"En OLED, los fondos claros hacen que emita cada píxel, y desgastan más "
+"rápido."
 
 #: src/kcm/ui/AuditPage.qml:91
 #, kde-format
-msgid "There is no data yet."
-msgstr ""
+msgid "Brightness"
+msgstr "Brillo"
 
 #: src/kcm/ui/AuditPage.qml:92
 #, kde-format
-msgid "Lowering it is the most effective way to slow down wear."
-msgstr ""
+msgid "The brightness of this screen cannot be read."
+msgstr "No se puede leer el brillo de esta pantalla."
 
 #: src/kcm/ui/AuditPage.qml:93
+#, kde-format
+msgid "There is no data yet."
+msgstr "Aún no hay datos."
+
+#: src/kcm/ui/AuditPage.qml:95
 #, kde-format
 msgid "Average of the last day:"
-msgstr ""
+msgstr "Media del último día:"
 
-#: src/kcm/ui/AuditPage.qml:93
+#: src/kcm/ui/AuditPage.qml:95
 #, kde-format
 msgid "Average since %1:"
-msgstr ""
+msgstr "Media desde %1:"
 
-#: src/kcm/ui/AuditPage.qml:94
+#: src/kcm/ui/AuditPage.qml:96
 #, kde-format
 msgctxt "@label percentage"
 msgid "%1%"
-msgstr ""
+msgstr "%1 %"
 
-#: src/kcm/ui/AuditPage.qml:99
-#, fuzzy, kde-format
+#: src/kcm/ui/AuditPage.qml:101
+#, kde-format
 msgid "Rest of the panel"
-msgstr "Una de las de arriba."
+msgstr "Descanso del panel"
 
-#: src/kcm/ui/AuditPage.qml:100
+#: src/kcm/ui/AuditPage.qml:102
 #, kde-format
 msgid ""
 "Many OLED panels even out their wear while they stay off for 10 minutes. "
 "This program does not do it for them."
 msgstr ""
-
-#: src/kcm/ui/AuditPage.qml:101
-#, kde-format
-msgid "On since it last rested:"
-msgstr ""
+"Muchos paneles OLED igualan su desgaste mientras están apagados 10 minutos. "
+"Este programa no lo hace por ellos."
 
 #: src/kcm/ui/AuditPage.qml:103
 #, kde-format
-msgid "Turn Off Screen"
-msgstr ""
+msgid "On since it last rested:"
+msgstr "Encendida desde el último descanso:"
 
-#: src/kcm/ui/AuditPage.qml:115
+#: src/kcm/ui/AuditPage.qml:105
+#, kde-format
+msgid "Turn Off Screen"
+msgstr "Apagar la pantalla"
+
+#: src/kcm/ui/AuditPage.qml:117
 #, kde-format
 msgid ""
 "Nothing changes until you press its button, and every change can be undone."
 msgstr ""
+"Nada cambia hasta que pulses su botón, y cada cambio se puede deshacer."
 
-#: src/kcm/ui/AuditPage.qml:167
+#: src/kcm/ui/AuditPage.qml:169
 #, kde-format
 msgctxt "@label current value"
 msgid "Now:"
-msgstr ""
+msgstr "Ahora:"
 
-#: src/kcm/ui/AuditPage.qml:183
+#: src/kcm/ui/AuditPage.qml:185
 #, kde-format
 msgctxt "@label proposed value"
 msgid "Proposed:"
-msgstr ""
+msgstr "Propuesto:"
 
-#: src/kcm/ui/AuditPage.qml:197
+#: src/kcm/ui/AuditPage.qml:199
 #, kde-format
 msgctxt "@label value before the fix"
 msgid "Before:"
-msgstr ""
+msgstr "Antes:"
 
-#: src/kcm/ui/AuditPage.qml:207
+#: src/kcm/ui/AuditPage.qml:209
 #, kde-format
 msgid "It was changed afterwards, so it cannot be undone from here."
-msgstr ""
+msgstr "Se cambió después, así que no se puede deshacer desde aquí."
 
-#: src/kcm/ui/AuditPage.qml:229
+#: src/kcm/ui/AuditPage.qml:231
 #, kde-format
 msgid "Undo"
-msgstr ""
+msgstr "Deshacer"
 
 #: src/kcm/ui/main.qml:57
 #, kde-format
