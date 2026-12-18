@@ -75,12 +75,29 @@ def called(daemon, method):
     return [call[1:] for call in daemon.calls() if call[0] == method]
 
 
-def module(daemon):
+def module():
     return harness.Client("kcmshell6", "kcmshell6", ui.kcm_path(), **ui.DESKTOP, **a11y.ENVIRONMENT)
 
 
+UNIT = ("ResetFailedUnit", "EnableUnitFiles", "StartUnit")
+
+with a11y.Registry(), ui.FakeSystemd() as systemd, module() as kcm:
+    kcm.wait_until(ui.window_exists, "the module's window")
+    app = a11y.application("kcmshell6")
+    check("without the daemon, the module says so", lambda: shown(app, "The protection service is not running"), True)
+    check("Start is reached with Tab", lambda: tab_to(app, "Start"), True, hold=0)
+    press(KEY_SPACE)
+    check("and asks systemd to enable and start it", lambda: [call[0] for call in systemd.calls() if call[0] in UNIT],
+          ["EnableUnitFiles", "StartUnit"])
+    systemd.set(ActiveState="failed", Result="start-limit-hit")
+    check("after failing too often, the module says so", lambda: shown(app, "stopped after failing"), True)
+    check("Try Again is reached with Tab", lambda: tab_to(app, "Try Again"), True, hold=0)
+    press(KEY_SPACE)
+    check("and resets the unit before starting it", lambda: [call[0] for call in systemd.calls() if call[0] in UNIT][2:],
+          ["ResetFailedUnit", "EnableUnitFiles", "StartUnit"])
+
 with a11y.Registry(), ui.FakeDaemon(**STATE) as daemon:
-    with module(daemon) as kcm:
+    with module() as kcm:
         kcm.wait_until(ui.window_exists, "the module's window")
         app = a11y.application("kcmshell6")
         stops = tour(app)
