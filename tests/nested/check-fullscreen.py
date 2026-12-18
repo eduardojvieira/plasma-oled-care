@@ -40,6 +40,7 @@ with harness.Panel("panel") as panel, harness.AppWindow("video") as video:
     video.update(state="fullscreen")
     covered("fullscreen")
     check("the fullscreen window covers the panel at full brightness", panel_red, 255)
+    check("and the whole output", lambda: Shot().rgb(640, 600)[0], 255)
     video.update(state="normal")
     protected("back to a normal window")
     video.update(state="fullscreen")
@@ -48,6 +49,7 @@ with harness.Panel("panel") as panel, harness.AppWindow("video") as video:
     protected("minimized")
     video.update(state="fullscreen")
     covered("restored")
+    check("restored: it covers the whole output again", lambda: Shot().rgb(640, 600)[0], 255)
 
     # Before switching desktops: when that animation ends, KWin also stops showing the desktop.
     harness.kwin("/KWin", "org.kde.KWin", "showDesktop", "b", True)
@@ -62,6 +64,8 @@ with harness.Panel("panel") as panel, harness.AppWindow("video") as video:
     covered("back on its desktop")
 
     with harness.AppWindow("editor") as editor:
+        # It takes a while to open on a busy machine, and until then the panel is still covered.
+        editor.wait_until(lambda: panel_red() < 255, "the other window to open in front")
         # KWin puts a fullscreen window without focus below the panels, which are then visible again.
         protected("another window in front")
         check("a fullscreen window without focus is not dimmed", lambda: Shot().rgb(40, 400)[0], 255)

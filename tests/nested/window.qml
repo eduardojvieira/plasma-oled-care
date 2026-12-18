@@ -20,8 +20,12 @@ Window {
             // Qt goes back to the screen that contains the window's position.
             main.x = Qt.application.screens[props.output].virtualX;
             main.y = Qt.application.screens[props.output].virtualY;
-            main.width = props.width;
-            main.height = props.height;
+            // Only its size as a normal window. Asking for it on the way to fullscreen races with KWin: when it loses, the
+            // window is fullscreen for KWin and keeps this size, with the rest of the screen empty.
+            if (props.state === "normal" || main.visibility === Window.Hidden) {
+                main.width = props.width;
+                main.height = props.height;
+            }
             main.visibility = {
                 normal: Window.Windowed,
                 fullscreen: Window.FullScreen,
