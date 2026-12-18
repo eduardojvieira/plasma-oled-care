@@ -19,20 +19,23 @@ target_link_libraries(kcm_oledcare PRIVATE
 )
 
 # Optional, for a prefix where Qt does not look for plugins, such as ~/.local: System Settings then lists the module
-# and opens it in a window of its own. Install it with: cmake --install <build> --component externalmodule
+# and opens it in a window of its own, and the application launcher finds it, which only reads modules from the plugin
+# paths of Qt. Install it with: cmake --install <build> --component externalmodule
 # Written at install time, so that the path follows --prefix.
 install(CODE "
     set(plugin \"${KDE_INSTALL_PLUGINDIR}/plasma/kcms/systemsettings/kcm_oledcare.so\")
-    set(file \"${KDE_INSTALL_DATADIR}/plasma/systemsettings/externalmodules/kcm_oledcare.desktop\")
-    foreach(path plugin file)
+    set(module \"${KDE_INSTALL_DATADIR}/plasma/systemsettings/externalmodules/kcm_oledcare.desktop\")
+    set(launcher \"${KDE_INSTALL_APPDIR}/org.plasmaoledcare.kcm.desktop\")
+    foreach(path plugin module launcher)
         if(NOT IS_ABSOLUTE \"\${\${path}}\")
             set(\${path} \"\${CMAKE_INSTALL_PREFIX}/\${\${path}}\")
         endif()
     endforeach()
-    set(file \"\$ENV{DESTDIR}\${file}\")
-    message(STATUS \"Installing: \${file}\")
-    # KService only launches a desktop file out of the usual places if it is executable.
-    configure_file(\"${CMAKE_CURRENT_SOURCE_DIR}/kcm_oledcare.desktop.in\" \"\${file}\" @ONLY
-        FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    list(APPEND CMAKE_INSTALL_MANIFEST_FILES \"\${file}\")
+    foreach(file \"\$ENV{DESTDIR}\${module}\" \"\$ENV{DESTDIR}\${launcher}\")
+        message(STATUS \"Installing: \${file}\")
+        # KService only launches a desktop file out of the usual places if it is executable.
+        configure_file(\"${CMAKE_CURRENT_SOURCE_DIR}/kcm_oledcare.desktop.in\" \"\${file}\" @ONLY
+            FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+        list(APPEND CMAKE_INSTALL_MANIFEST_FILES \"\${file}\")
+    endforeach()
 " COMPONENT externalmodule EXCLUDE_FROM_ALL)

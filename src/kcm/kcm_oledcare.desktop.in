@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Lists the module in System Settings when its plugin is where Qt does not look. See src/kcm/CMakeLists.txt.
+# Lists the module in System Settings and in the application launcher when its plugin is where Qt does not look.
+# See src/kcm/CMakeLists.txt.
 [Desktop Entry]
 Type=Application
 Exec=kcmshell6 "@plugin@"
@@ -9,5 +10,8 @@ Name=OLED Care
 Name[es]=Protección OLED
 Comment=Reduce the uneven wear of OLED displays
 Comment[es]=Reducir el desgaste desigual de las pantallas OLED
+Keywords=OLED;burn-in;pixel shift;panel;dim;brightness;screen;display;
+Keywords[es]=OLED;quemado;burn-in;desplazamiento;panel;atenuar;brillo;pantalla;
+Categories=Qt;KDE;Settings;
 X-KDE-System-Settings-Parent-Category=display
 X-KDE-Weight=90

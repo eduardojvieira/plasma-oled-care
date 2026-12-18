@@ -147,6 +147,17 @@ oledcare_add_nested_test(install
         ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR} ${KDE_INSTALL_DATADIR} ${KDE_INSTALL_SYSTEMDUSERUNITDIR}
 )
 
+# Typing OLED in the application launcher of a real plasmashell finds the module: under a prefix of the user, with the
+# component externalmodule, and as a package installs it.
+foreach(layout user package)
+    oledcare_add_nested_test(plasma.launcher.${layout}
+        COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-plasma-launcher.py ${layout}
+            ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR} ${KDE_INSTALL_DATADIR} ${KDE_INSTALL_PLUGINDIR}
+        ENVIRONMENT PLASMA=1 LANGUAGE=en LC_ALL=C.UTF-8
+    )
+    set_tests_properties(nested.plasma.launcher.${layout} PROPERTIES TIMEOUT 300)
+endforeach()
+
 # Runs after every nested test, even when only some were selected, and fails if any of their processes survived.
 add_test(NAME nested.leftovers COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/leftovers.sh ${OLEDCARE_NESTED_TAG})
 set_tests_properties(nested.leftovers PROPERTIES
