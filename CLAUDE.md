@@ -58,6 +58,8 @@ cd tests/nested && SCALE=1.5 EFFECT=../../src/effect ./run-nested.sh ./check-pan
 - `nested.ui.orca` corre Orca en la caja y lee lo que diría en su registro (`--debug-file`). Orca arranca `speech-dispatcher` por su cuenta: la prueba lo impide con `DisableAutoSpawn` en el `speechd.conf` de la caja. **No lo quites**: hablaría por los altavoces.
 - Las ventanas de la interfaz necesitan `ui.DESKTOP` (`XDG_CURRENT_DESKTOP=KDE`…): sin eso Qt no carga el tema de KDE y pierde colores, fuentes y estilo.
 - Para capturas en otro idioma, el locale tiene que existir (`locale -a`): con uno que falte, nuestras cadenas salen en inglés aunque las de KDE se traduzcan. Las pruebas de interfaz corren con `LANGUAGE=en`, donde un dominio de traducción equivocado no se nota: eso lo vigila `nested.ui.spanish`, que se omite sin un locale español.
+- Los servicios D-Bus que impiden arrancar `kded6` y `kdeconnectd` con `PLASMA=1` están en el `XDG_DATA_HOME` de la caja. **Nunca lo vacíes** antes de arrancar `plasmashell`: muévelo, como hace `check-plasma-launcher.py`.
+- `nested.plasma.launcher.*` abre Kickoff con `activateLauncherMenu`, escribe con `fake_input.py` y lee los resultados por AT-SPI (rol `list item`).
 - `ui.FakeNotifications` (`fakenotifications.py`) hace de servidor de notificaciones y pulsa sus botones con `set(invoke=…)`. Las teclas de un atajo global solo llegan con `PLASMA=1`: sin él, KWin arranca con `--no-global-shortcuts`.
 
 ## Lo que no es obvio de KWin
@@ -107,6 +109,8 @@ Comprobado en Plasma 6.8.4.
 - Un applet copiado con Plasma en marcha no aparece hasta el siguiente inicio de sesión; con `kpackagetool6`, al momento, pero solo si Plasma lleva más de 20 s en marcha (caché de KPackage).
 - Un applet abierto no pasa a los iconos ocultos aunque su estado sea `Passive`: ciérralo antes de comprobarlo.
 - Una notificación enviada antes de que arranque Plasma se pierde: la activación retiene la llamada hasta 60 s, pero D-Bus solo espera 25. Espera a que aparezca `org.freedesktop.Notifications`.
+- El lanzador de aplicaciones busca módulos con `krunner_systemsettings`, que tampoco lee `externalmodules/`: fuera de las rutas de Qt hace falta una entrada en `applications/`.
+- Un proceso lanzado desde una unidad de systemd hereda sus restricciones. Para abrir una ventana desde el daemon, `systemd-run --user`: con `MemoryDenyWriteExecute`, QML no puede compilar.
 - Preferencias del sistema solo busca módulos en las rutas de plugins de Qt. Fuera de ellas, un `.desktop` en `externalmodules/` lo lista, y KService solo lo lanza si es ejecutable.
 
 ## Convenciones
