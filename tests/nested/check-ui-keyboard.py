@@ -10,7 +10,6 @@ and show on the screen. The accessibility tree is read through AT-SPI, on the bu
 import os
 import subprocess
 import sys
-import time
 
 import harness
 import ui
@@ -43,8 +42,7 @@ STATE = {"Outputs": [LAPTOP, MONITOR], "EffectState": "loaded", "Enabled": True,
 
 
 def press(key):
-    keyboard.key(key)
-    time.sleep(0.15)  # The focus reaches the accessibility bus a moment later.
+    a11y.press(keyboard, key)
 
 
 def tour(app, limit=80):
@@ -60,13 +58,8 @@ def tour(app, limit=80):
     return seen
 
 
-def tab_to(app, name, limit=80):
-    for _ in range(limit):
-        node = a11y.focused(app)
-        if node is not None and node.get_name() == name:
-            return True
-        press(KEY_TAB)
-    return False
+def tab_to(app, name):
+    return a11y.tab_to(app, keyboard, name)
 
 
 def shown(app, text):

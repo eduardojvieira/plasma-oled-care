@@ -97,3 +97,20 @@ def describe(node):
 
 def find(root, name, role=None):
     return next((node for node in controls(root) if node.get_name() == name and role in (None, node.get_role())), None)
+
+
+def press(keyboard, *keys):
+    """Presses the keys together on that FakeInput, as in Shift+Tab."""
+    keyboard.keys(*keys)
+    time.sleep(0.15)  # The focus reaches the accessibility bus a moment later.
+
+
+def tab_to(app, keyboard, name, limit=80):
+    """Moves the focus with Tab to the control with that name. Whether it got there."""
+    from fake_input import KEY_TAB
+    for _ in range(limit):
+        node = focused(app)
+        if node is not None and node.get_name() == name:
+            return True
+        press(keyboard, KEY_TAB)
+    return False
