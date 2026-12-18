@@ -247,6 +247,9 @@ with FakePowerDevil() as powerdevil, FakeBrightness(90) as brightness:
     write("kdeglobals", ["General"], ColorScheme="OledTestLightNeon")
     check("a black scheme is dark, whatever its name", lambda: entry("dark-theme", "ok", "current", "currentName"),
           {"ok": True, "current": "OledTestLightNeon", "currentName": "Oled Test Light Neon"})
+    write("kdeglobals", ["General"], ColorScheme="OledTestHexNight")
+    check("also with its colors written as #rrggbb", lambda: entry("dark-theme", "ok", "current"),
+          {"ok": True, "current": "OledTestHexNight"})
     write("kdeglobals", ["General"], ColorScheme="1985Paper")
     check("for a light one without a dark relative, Breeze Dark", lambda: entry("dark-theme", "ok", "proposed"),
           {"ok": False, "proposed": "BreezeDark"})

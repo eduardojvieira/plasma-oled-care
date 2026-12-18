@@ -166,14 +166,28 @@ struct Scheme {
     double luminance; ///< Of the background of windows, from 0 to 1.
 };
 
-double luminance(const QString &rgb)
+// A color as KConfig writes it, "r,g,b", or as it also reads it, "#rrggbb" or "#aarrggbb".
+double luminance(const QString &color)
 {
-    const QStringList channels = rgb.split(u',');
-    if (channels.size() < 3) {
+    QList<double> channels;
+    bool valid = true;
+    if (color.startsWith(u'#') && (color.size() == 7 || color.size() == 9)) {
+        for (qsizetype i = color.size() - 6; i < color.size() && valid; i += 2) {
+            channels += color.mid(i, 2).toUInt(&valid, 16);
+        }
+    } else {
+        for (const QString &channel : color.split(u',')) {
+            channels += channel.trimmed().toDouble(&valid);
+            if (!valid) {
+                break;
+            }
+        }
+    }
+    if (!valid || channels.size() < 3) {
         return 1; // Only a known dark background makes a scheme dark.
     }
-    const auto linear = [](const QString &text) {
-        const double channel = text.trimmed().toDouble() / 255;
+    const auto linear = [](double channel) {
+        channel /= 255;
         return channel <= 0.04045 ? channel / 12.92 : std::pow((channel + 0.055) / 1.055, 2.4);
     };
     return 0.2126 * linear(channels[0]) + 0.7152 * linear(channels[1]) + 0.0722 * linear(channels[2]);
