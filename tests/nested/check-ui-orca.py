@@ -63,6 +63,29 @@ def tour(app, limit=80):
     return seen
 
 
+# How the sentence under each section starts: what it does and what for.
+HINTS = {
+    "Displays": "Only OLED displays are protected.",
+    "Taskbar and Panels": "The taskbar and the other panels of the desktop show the same thing",
+    "Windows": "A window that stays open for hours wears the display too.",
+    "When Nobody Is Using the Computer": "A picture that does not change for a long time",
+    "Pause": "Turns protection off for a while",
+    "Other Settings": "Other settings of the system matter as much",
+}
+
+
+# Names that only mean something to somebody who read the spec.
+JARGON = ("guard", "Guard", "fades", "Fades", "nfocused", "KWin", "PowerDevil", "EDID")
+
+
+def jargon(app):
+    return [text for text in texts(app) if any(word in text for word in JARGON)]
+
+
+def texts(app):
+    return [node.get_name() or "" for node in a11y.walk(app)]
+
+
 def read_aloud(what, app):
     names = tour(app)
     print(f"info: Tab goes through {names}", flush=True)
@@ -82,12 +105,21 @@ with a11y.Registry(), ui.FakeDaemon(**STATE), harness.Client("orca", "orca", "--
         kcm.wait_until(ui.window_exists, "the module's window")
         app = a11y.application("kcmshell6")
         check("Orca announces the module", lambda: "OLED Care" in spoken(), True)
+        check("every section of the module has a title", lambda: [title for title in HINTS if title not in texts(app)], [], hold=0)
+        check("and under it a sentence that says what it does", lambda: [title for title, hint in HINTS.items()
+                                                                          if not any(text.startswith(hint) for text in texts(app))], [],
+              hold=0)
+        check("it uses no internal names", lambda: jargon(app), [], hold=0)
+        check("and has no Help button, as there is no handbook behind it", lambda: a11y.find(app, "Help"), None, hold=0)
         read_aloud("the module", app)
-        check("the audit is reached with Tab", lambda: a11y.tab_to(app, keyboard, "Review System Settings…"), True, hold=0)
+        check("Orca reads the sentence of each section on the way", lambda: [title for title, hint in HINTS.items()
+                                                                             if hint not in spoken()], [], hold=0)
+        check("the audit is reached with Tab", lambda: a11y.tab_to(app, keyboard, "Check Other Settings…"), True, hold=0)
         a11y.press(keyboard, KEY_SPACE)
         check("and opens", lambda: any("Nothing changes until you press its button" in (node.get_name() or "")
                                        for node in a11y.walk(app)), True)
         read_aloud("the audit", app)
+        check("the audit uses no internal names either", lambda: jargon(app), [], hold=0)
         check("with what each button would do", lambda: [name for name in ("Turn off the screen, on AC power: Apply",
                                                                            "Dark color scheme: Undo") if name not in spoken()], [])
         for _ in range(3):  # Back to the main page, then closed.
@@ -100,6 +132,7 @@ with a11y.Registry(), ui.FakeDaemon(**STATE), harness.Client("orca", "orca", "--
     with harness.Client("plasmawindowed", "plasmawindowed", ui.APPLET_ID, **ui.DESKTOP, **a11y.ENVIRONMENT) as applet:
         applet.wait_until(ui.window_exists, "the applet's window")
         read_aloud("the applet", a11y.application("plasmawindowed"))
+        check("nor does the applet", lambda: jargon(a11y.application("plasmawindowed")), [], hold=0)
 
     check("Orca is still running", lambda: orca.process.poll(), None, timeout=0, hold=0)
     check("and speech-dispatcher did not stay: nothing was said aloud",

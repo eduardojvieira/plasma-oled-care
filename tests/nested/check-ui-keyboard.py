@@ -115,8 +115,8 @@ with a11y.Registry(), ui.FakeDaemon(**STATE) as daemon:
         check("every control Tab reaches in the module has a name", lambda: unnamed(stops), [], hold=0)
         names = {name for _, name in filter(None, stops)}
         expected = {"Protect OLED displays", "Type of the display on eDP-1", "Type of the display on DP-2",
-                    "Brightness of the panels", "Brightness of the whole screen during the guard", "Pause for 15 minutes",
-                    "Pause until resumed", "Shortcut to pause or resume protection: None", "Review System Settings…"}
+                    "Brightness of the panels", "Brightness of the whole screen when nobody uses the computer", "Pause for 15 minutes",
+                    "Pause until resumed", "Shortcut to pause or resume protection: None", "Check Other Settings…"}
         check("and Tab reaches all of them", lambda: sorted(expected - names), [], hold=0)
 
         check("the brightness is chosen with the arrows", lambda: tab_to(app, "Brightness of the panels"), True, hold=0)
@@ -148,7 +148,7 @@ with a11y.Registry(), ui.FakeDaemon(**STATE) as daemon:
         check("and stops saying it when it can", lambda: shown(app, "without graphics acceleration"), False)
 
         before = daemon.calls()
-        check("the audit is reached with Tab", lambda: tab_to(app, "Review System Settings…"), True, hold=0)
+        check("the audit is reached with Tab", lambda: tab_to(app, "Check Other Settings…"), True, hold=0)
         press(KEY_SPACE)
         check("and opens", lambda: shown(app, "Nothing changes until you press its button"), True)
         check("opening it only reads", lambda: [call[0] for call in daemon.calls()[len(before):] if call[0] in CHANGES], [],
@@ -156,9 +156,9 @@ with a11y.Registry(), ui.FakeDaemon(**STATE) as daemon:
         check("each fix says what there is and what there would be",
               lambda: [text for text in ("Now:", "never", "Proposed:", "5 min") if not shown(app, text)], [])
         for button, call in (("Turn off the screen, on AC power: Apply", ["ApplyFix", "screen-off/AC", ""]),
-                             ("Panel on eDP-1: Dodge Windows", ["ApplyFix", "panel-autohide/2", "dodgewindows"]),
+                             ("Taskbar or panel on eDP-1: Dodge Windows", ["ApplyFix", "panel-autohide/2", "dodgewindows"]),
                              ("Dark color scheme: Undo", ["UndoFix", "dark-theme"]),
-                             ("Rest of the panel: Turn Off Screen", ["ApplyFix", "panel-rest", ""])):
+                             ("Rest of the display: Turn Off Screen", ["ApplyFix", "panel-rest", ""])):
             check(f"“{button}” is reached with Tab", lambda: tab_to(app, button), True, hold=0)
             press(KEY_SPACE)
             check("and reaches the daemon", lambda: call in daemon.calls(), True)

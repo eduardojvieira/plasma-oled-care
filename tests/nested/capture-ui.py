@@ -76,7 +76,7 @@ for state in wanted:
         continue
     with ui.FakeDaemon(**STATES[state]):
         with ui.Kcm() as kcm:
-            capture(f"kcm-{state}", 900, 1050)
+            capture(f"kcm-{state}", 900, 1400)
         if state == "normal":
             with ui.Kcm("audit"):
                 capture("audit", 900, 1050)

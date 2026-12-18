@@ -37,6 +37,7 @@ KCM.SimpleKCM {
         id: percent
         required property string setting
         property string accessibleName
+        property string accessibleDescription
         spacing: Kirigami.Units.smallSpacing
 
         QQC2.Slider {
@@ -46,6 +47,7 @@ KCM.SimpleKCM {
             to: 1
             stepSize: 0.05
             Accessible.name: percent.accessibleName
+            Accessible.description: percent.accessibleDescription
             value: kcm.settings[percent.setting]
             onMoved: kcm.settings[percent.setting] = Math.round(value * 100) / 100
             KCM.SettingStateBinding {
@@ -59,6 +61,15 @@ KCM.SimpleKCM {
             Layout.minimumWidth: Kirigami.Units.gridUnit * 3
             Accessible.ignored: true // The slider already says it.
         }
+    }
+
+    // Under the title of a section: what it does and what for, in plain words. The first control of the section carries
+    // the same sentence as its description, which is what a screen reader says on getting there.
+    component SectionHint: QQC2.Label {
+        font: Kirigami.Theme.smallFont
+        color: Kirigami.Theme.disabledTextColor
+        wrapMode: Text.Wrap
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 22
     }
 
     // A whole number with its unit, in the fixed-width font.
@@ -148,6 +159,10 @@ KCM.SimpleKCM {
                 Kirigami.FormData.isSection: true
                 Kirigami.FormData.label: i18nd(root.domain, "Displays")
             }
+            SectionHint {
+                id: displaysHint
+                text: i18nd(root.domain, "Only OLED displays are protected. If the automatic answer is wrong for one of yours, correct it here.")
+            }
 
             QQC2.Label {
                 visible: root.daemon.outputs.length === 0
@@ -182,6 +197,7 @@ KCM.SimpleKCM {
                         id: type
                         implicitContentWidthPolicy: QQC2.ComboBox.WidestText
                         Accessible.name: i18nd(root.domain, "Type of the display on %1", display.modelData.connector)
+                        Accessible.description: display.index === 0 ? displaysHint.text : ""
                         textRole: "text"
                         valueRole: "value"
                         model: [
@@ -211,19 +227,38 @@ KCM.SimpleKCM {
 
             Kirigami.Separator {
                 Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18nd(root.domain, "Panels")
+                Kirigami.FormData.label: i18nd(root.domain, "Taskbar and Panels")
+            }
+            SectionHint {
+                id: panelsHint
+                text: i18nd(root.domain, "The taskbar and the other panels of the desktop show the same thing in the same place all day, and that is what leaves a mark on an OLED display. Here they are dimmed and moved a little.")
             }
 
             PercentSlider {
                 Kirigami.FormData.label: i18nd(root.domain, "Brightness:")
                 setting: "panelDim"
                 accessibleName: i18nd(root.domain, "Brightness of the panels")
+                accessibleDescription: panelsHint.text
             }
             QQC2.CheckBox {
                 text: i18nd(root.domain, "Full brightness while the pointer is over them")
                 checked: kcm.settings.hoverRestore
                 onToggled: kcm.settings.hoverRestore = checked
                 KCM.SettingStateBinding { configObject: kcm.settings; settingName: "HoverRestore" }
+            }
+            RowLayout {
+                spacing: Kirigami.Units.smallSpacing
+                enabled: kcm.settings.hoverRestore
+                QQC2.Label { text: i18ndc(root.domain, "@label and dim them again 1500 ms after it leaves", "and dim them again") }
+                NumberField {
+                    setting: "hoverLeaveDelayMs"
+                    unit: i18ndc(root.domain, "@label unit: milliseconds", "ms")
+                    from: 0
+                    to: 60000
+                    stepSize: 250
+                    Accessible.name: i18nd(root.domain, "Wait before dimming a panel again once the pointer leaves it, in milliseconds")
+                }
+                QQC2.Label { text: i18ndc(root.domain, "@label and dim them again 1500 ms after it leaves", "after it leaves") }
             }
             RowLayout {
                 Kirigami.FormData.label: i18nd(root.domain, "Move them:")
@@ -260,11 +295,16 @@ KCM.SimpleKCM {
                 Kirigami.FormData.isSection: true
                 Kirigami.FormData.label: i18nd(root.domain, "Windows")
             }
+            SectionHint {
+                id: windowsHint
+                text: i18nd(root.domain, "A window that stays open for hours wears the display too. Dimming the ones you are not using reduces it.")
+            }
 
             QQC2.CheckBox {
                 id: target
-                Kirigami.FormData.label: i18nd(root.domain, "Unfocused windows:")
+                Kirigami.FormData.label: i18nd(root.domain, "Windows not in use:")
                 text: i18nd(root.domain, "Dim them")
+                Accessible.description: windowsHint.text
                 checked: kcm.settings.targetMode
                 onToggled: kcm.settings.targetMode = checked
                 KCM.SettingStateBinding { configObject: kcm.settings; settingName: "TargetMode" }
@@ -272,7 +312,7 @@ KCM.SimpleKCM {
             PercentSlider {
                 enabled: target.checked
                 setting: "targetDim"
-                accessibleName: i18nd(root.domain, "Brightness of unfocused windows")
+                accessibleName: i18nd(root.domain, "Brightness of the windows not in use")
             }
             QQC2.CheckBox {
                 id: fullScreen
@@ -296,40 +336,33 @@ KCM.SimpleKCM {
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 22
             }
 
-            RowLayout {
-                Kirigami.FormData.label: i18nd(root.domain, "Fades:")
-                spacing: Kirigami.Units.smallSpacing
-                NumberField {
-                    setting: "fadeMs"
-                    unit: i18ndc(root.domain, "@label unit: milliseconds", "ms")
-                    from: 1
-                    to: 10000
-                    stepSize: 50
-                    Accessible.name: i18nd(root.domain, "Length of the fades, in milliseconds")
-                }
-                QQC2.Label { text: i18nd(root.domain, "dim again after") }
-                NumberField {
-                    setting: "hoverLeaveDelayMs"
-                    unit: i18ndc(root.domain, "@label unit: milliseconds", "ms")
-                    from: 0
-                    to: 60000
-                    stepSize: 250
-                    Accessible.name: i18nd(root.domain, "Wait before dimming a panel again, in milliseconds")
-                }
+            NumberField {
+                Kirigami.FormData.label: i18nd(root.domain, "A change of brightness takes:")
+                setting: "fadeMs"
+                unit: i18ndc(root.domain, "@label unit: milliseconds", "ms")
+                from: 1
+                to: 10000
+                stepSize: 50
+                Accessible.name: i18nd(root.domain, "How long a change of brightness takes, in milliseconds")
             }
 
             Kirigami.Separator {
                 Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18nd(root.domain, "When nobody is looking")
+                Kirigami.FormData.label: i18nd(root.domain, "When Nobody Is Using the Computer")
+            }
+            SectionHint {
+                id: idleHint
+                text: i18nd(root.domain, "A picture that does not change for a long time is what wears an OLED display most. After a while without keyboard or mouse, everything is dimmed further, until you come back.")
             }
 
             RowLayout {
-                Kirigami.FormData.label: i18nd(root.domain, "Static guard:")
+                Kirigami.FormData.label: i18nd(root.domain, "Dim further:")
                 spacing: Kirigami.Units.smallSpacing
                 QQC2.CheckBox {
                     id: guard
                     text: i18nd(root.domain, "After")
-                    Accessible.name: i18nd(root.domain, "Dim more when nobody uses the computer")
+                    Accessible.name: i18nd(root.domain, "Dim further when nobody uses the computer")
+                    Accessible.description: idleHint.text
                     checked: kcm.settings.guardEnabled
                     onToggled: kcm.settings.guardEnabled = checked
                     KCM.SettingStateBinding { configObject: kcm.settings; settingName: "GuardEnabled" }
@@ -341,21 +374,21 @@ KCM.SimpleKCM {
                     from: 1
                     to: 1440
                     enabled: guard.checked
-                    Accessible.name: i18nd(root.domain, "Minutes without use before the guard")
+                    Accessible.name: i18nd(root.domain, "Minutes without use before dimming further")
                 }
                 QQC2.Label { text: i18nd(root.domain, "without use") }
             }
             PercentSlider {
-                Kirigami.FormData.label: i18nd(root.domain, "Panels:")
+                Kirigami.FormData.label: i18nd(root.domain, "Panels, down to:")
                 enabled: guard.checked
                 setting: "guardPanelDim"
-                accessibleName: i18nd(root.domain, "Brightness of the panels during the guard")
+                accessibleName: i18nd(root.domain, "Brightness of the panels when nobody uses the computer")
             }
             PercentSlider {
-                Kirigami.FormData.label: i18nd(root.domain, "Whole screen:")
+                Kirigami.FormData.label: i18nd(root.domain, "Whole screen, down to:")
                 enabled: guard.checked
                 setting: "guardScreenDim"
-                accessibleName: i18nd(root.domain, "Brightness of the whole screen during the guard")
+                accessibleName: i18nd(root.domain, "Brightness of the whole screen when nobody uses the computer")
             }
             QQC2.Label {
                 text: i18nd(root.domain, "The whole screen is only dimmed when no application keeps it on, as a video player does.")
@@ -369,6 +402,10 @@ KCM.SimpleKCM {
                 Kirigami.FormData.isSection: true
                 Kirigami.FormData.label: i18nd(root.domain, "Pause")
             }
+            SectionHint {
+                id: pauseHint
+                text: i18nd(root.domain, "Turns protection off for a while and shows everything at its normal brightness, for example to edit photos.")
+            }
 
             RowLayout {
                 Kirigami.FormData.label: i18nd(root.domain, "Pause:")
@@ -377,6 +414,7 @@ KCM.SimpleKCM {
                 QQC2.Button {
                     text: i18nd(root.domain, "15 minutes")
                     Accessible.name: i18nd(root.domain, "Pause for 15 minutes")
+                    Accessible.description: pauseHint.text
                     onClicked: root.daemon.pause(15 * 60)
                 }
                 QQC2.Button {
@@ -392,7 +430,7 @@ KCM.SimpleKCM {
             }
             KQuickControls.KeySequenceItem {
                 id: shortcut
-                Kirigami.FormData.label: i18nd(root.domain, "Pause or resume:")
+                Kirigami.FormData.label: i18nd(root.domain, "Keyboard shortcut:")
                 keySequence: kcm.pauseShortcut
                 onKeySequenceModified: kcm.pauseShortcut = keySequence
                 // The focus goes to its first button, whose text is only the shortcut, or "None".
@@ -404,14 +442,20 @@ KCM.SimpleKCM {
                 onKeySequenceChanged: Qt.callLater(name)
             }
 
-            Item {
+            Kirigami.Separator {
                 Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: i18nd(root.domain, "Other Settings")
+            }
+            SectionHint {
+                id: auditHint
+                text: i18nd(root.domain, "Other settings of the system matter as much, such as when the screen turns off. This checks them and proposes changes. Nothing changes until you accept it.")
             }
 
             QQC2.Button {
-                text: i18nd(root.domain, "Review System Settings…")
+                text: i18nd(root.domain, "Check Other Settings…")
                 icon.name: "view-list-details"
                 enabled: root.daemon.running
+                Accessible.description: auditHint.text
                 onClicked: kcm.push("AuditPage.qml")
             }
         }

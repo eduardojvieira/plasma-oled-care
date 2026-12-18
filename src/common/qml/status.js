@@ -57,23 +57,23 @@ function messages(state) {
     const list = [];
     switch (state.effectState) {
     case "not-installed":
-        list.push({ kind: "Error", text: i18nd(DOMAIN, "The KWin effect “oledcare” is missing. Reinstall Plasma OLED Care."), action: "" });
+        list.push({ kind: "Error", text: i18nd(DOMAIN, "The desktop effect that dims and moves is missing. Reinstall Plasma OLED Care."), action: "" });
         break;
     case "unsupported":
         list.push({
             kind: "Error",
-            text: i18nd(DOMAIN, "KWin is drawing without graphics acceleration, and then it does not load effects like this one. Protection cannot act in this session."),
+            text: i18nd(DOMAIN, "This session draws without graphics acceleration, and then the desktop effect that dims and moves does not work. Protection cannot act in this session."),
             action: "",
         });
         break;
     case "not-loaded":
         list.push({
-            kind: "Warning", text: i18nd(DOMAIN, "The KWin effect “oledcare” is turned off, so nothing is dimmed or moved."),
+            kind: "Warning", text: i18nd(DOMAIN, "The desktop effect that dims and moves is turned off, so nothing is protected."),
             action: "enable-effect", actionText: i18nd(DOMAIN, "Turn On"),
         });
         break;
     case "unknown":
-        list.push({ kind: "Warning", text: i18nd(DOMAIN, "KWin does not answer. It will be asked again when it comes back."), action: "" });
+        list.push({ kind: "Warning", text: i18nd(DOMAIN, "The window manager does not answer. It will be asked again when it comes back."), action: "" });
         break;
     }
     if (!state.enabled) {
@@ -90,7 +90,7 @@ function messages(state) {
     for (const id of state.otherDimmingEffects || []) {
         list.push({
             kind: "Warning",
-            text: i18nd(DOMAIN, "The KWin effect “%1” also changes the brightness, and adds to this one.", effectName(id)),
+            text: i18nd(DOMAIN, "The desktop effect “%1” also changes the brightness, and adds to this one.", effectName(id)),
             action: "",
         });
     }
@@ -137,9 +137,9 @@ function sourceText(output) {
     case "user":
         return output.type === "oled" ? i18nd(DOMAIN, "You said it is OLED.") : i18nd(DOMAIN, "You said it is not OLED.");
     case "drm":
-        return i18nd(DOMAIN, "Its driver says so.");
+        return i18nd(DOMAIN, "The graphics driver says so.");
     case "displayid":
-        return i18nd(DOMAIN, "The display says so in its EDID.");
+        return i18nd(DOMAIN, "The display itself says so.");
     case "database":
         return i18nd(DOMAIN, "Its model name suggests it. It is protected until you say otherwise.");
     default:

@@ -15,7 +15,7 @@ KCM.SimpleKCM {
     readonly property string domain: "plasma_oled_care"
     readonly property var daemon: kcm.daemon
 
-    title: i18nd(domain, "System Settings")
+    title: i18nd(domain, "Other Settings")
 
     Component.onCompleted: daemon.refreshAudit()
 
@@ -62,15 +62,15 @@ KCM.SimpleKCM {
         case "screen-off":
             return {
                 title: profileText(entry.target),
-                detail: entry.ok ? "" : i18nd(domain, "A screen left on with a still picture wears unevenly. PowerDevil turns it off when nobody uses the computer."),
+                detail: entry.ok ? "" : i18nd(domain, "A screen left on with a still picture wears unevenly. Power Management can turn it off when nobody uses the computer."),
                 current: timeout(entry.current), proposed: entry.ok ? "" : timeout(entry.proposed),
                 fixes: entry.ok ? [] : [{ choice: "", text: i18nd(domain, "Apply") }],
                 previous: entry.undoable ? timeout(entry.previous) : "",
             };
         case "panel-autohide":
             return {
-                title: i18nd(domain, "Panel on %1", entry.target),
-                detail: entry.ok ? "" : i18nd(domain, "A panel that is always visible is the most static part of the screen."),
+                title: i18nd(domain, "Taskbar or panel on %1", entry.target),
+                detail: entry.ok ? "" : i18nd(domain, "A taskbar or panel that is always visible is the part of the screen that changes least, and the first to leave a mark."),
                 current: hidingText(entry.current), proposed: "",
                 fixes: entry.ok ? [] : [
                     { choice: "autohide", text: i18nd(domain, "Hide Automatically") },
@@ -98,8 +98,8 @@ KCM.SimpleKCM {
             };
         case "panel-rest":
             return {
-                title: i18nd(domain, "Rest of the panel"),
-                detail: i18nd(domain, "Many OLED panels even out their wear while they stay off for 10 minutes. This program does not do it for them."),
+                title: i18nd(domain, "Rest of the display"),
+                detail: i18nd(domain, "Many OLED displays even out their wear by themselves while they stay off for 10 minutes. This program cannot do it for them: it can only turn them off."),
                 currentLabel: i18nd(domain, "On since it last rested:"),
                 current: duration(entry.current), proposed: "",
                 // KWin turns off every screen together.

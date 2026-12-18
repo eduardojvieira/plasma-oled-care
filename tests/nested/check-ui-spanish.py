@@ -54,7 +54,7 @@ with a11y.Registry(), ui.FakeDaemon(**STATE):
         check("the module is in Spanish", lambda: shown(app, "Proteger las pantallas OLED"), True)
         check("and so are the messages it shares with the applet",
               lambda: shown(app, "La protección está en pausa hasta que la reanudes."), True)
-        reached = a11y.tab_to(app, keyboard, "Revisar la configuración del sistema…")
+        reached = a11y.tab_to(app, keyboard, "Revisar otros ajustes…")
         check("the audit is reached with Tab", lambda: reached, True, timeout=0, hold=0)
         if reached:  # Else Space would press another control, and change what the applet shows.
             a11y.press(keyboard, KEY_SPACE)

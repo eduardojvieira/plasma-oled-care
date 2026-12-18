@@ -34,7 +34,7 @@ Kcm::Kcm(QObject *parent, const KPluginMetaData &metaData, const QVariantList &a
     , m_service(new ServiceControl(this))
     , m_startPage(args.value(0).toString())
 {
-    setButtons(Help | Default | Apply);
+    setButtons(Default | Apply); // No Help: there is no handbook, and each section says what it does.
     // The daemon applies a change as soon as it is told.
     for (KConfigSkeletonItem *item : m_settings->items()) {
         item->setWriteFlags(KConfigBase::Notify);

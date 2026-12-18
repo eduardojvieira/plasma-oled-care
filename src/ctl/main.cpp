@@ -163,7 +163,7 @@ void printEntry(const QVariantMap &entry)
             advice += i18n("Proposed: %1. To apply it: %2", after(u"proposed"_s), fix);
         }
     } else if (check == "panel-autohide"_L1) {
-        title = i18n("Panel on %1", entry[u"target"_s].toString());
+        title = i18n("Taskbar or panel on %1", entry[u"target"_s].toString());
         current = hidingName(entry[u"current"_s].toString());
         previous = hidingName(entry[u"previous"_s].toString());
         if (!ok) {
@@ -190,8 +190,8 @@ void printEntry(const QVariantMap &entry)
     } else if (check == "panel-rest"_L1) {
         title = i18n("On since the screen last stayed off for 10 minutes");
         current = duration(entry[u"current"_s].toLongLong());
-        advice += entry[u"everyScreen"_s].toBool() ? i18n("Many OLED panels even out their wear while they stay off. To turn off every screen now: %1", fix)
-                                                   : i18n("Many OLED panels even out their wear while they stay off. To turn off the screen now: %1", fix);
+        advice += entry[u"everyScreen"_s].toBool() ? i18n("Many OLED displays even out their wear while they stay off. To turn off every screen now: %1", fix)
+                                                   : i18n("Many OLED displays even out their wear while they stay off. To turn off the screen now: %1", fix);
     }
     print(i18nc("id: what: how it is", "%1: %2: %3", id, title, current));
     if (entry[u"undoable"_s].toBool()) {
