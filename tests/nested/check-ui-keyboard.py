@@ -141,12 +141,20 @@ with a11y.Registry(), ui.FakeDaemon(**STATE) as daemon:
         check("and resumes", lambda: called(daemon, "Resume"), [[]])
         check("the module says it no more", lambda: shown(app, "Protection is paused until"), False)
 
+        daemon.set(EffectState="unsupported")
+        check("without graphics acceleration, the module says protection cannot act",
+              lambda: shown(app, "without graphics acceleration") and shown(app, "Protection cannot act"), True)
+        daemon.set(EffectState="loaded")
+        check("and stops saying it when it can", lambda: shown(app, "without graphics acceleration"), False)
+
         before = daemon.calls()
         check("the audit is reached with Tab", lambda: tab_to(app, "Review System Settings…"), True, hold=0)
         press(KEY_SPACE)
         check("and opens", lambda: shown(app, "Nothing changes until you press its button"), True)
         check("opening it only reads", lambda: [call[0] for call in daemon.calls()[len(before):] if call[0] in CHANGES], [],
               hold=1)
+        check("each fix says what there is and what there would be",
+              lambda: [text for text in ("Now:", "never", "Proposed:", "5 min") if not shown(app, text)], [])
         for button, call in (("Turn off the screen, on AC power: Apply", ["ApplyFix", "screen-off/AC", ""]),
                              ("Panel on eDP-1: Dodge Windows", ["ApplyFix", "panel-autohide/2", "dodgewindows"]),
                              ("Dark color scheme: Undo", ["UndoFix", "dark-theme"]),
