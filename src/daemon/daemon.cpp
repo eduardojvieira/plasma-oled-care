@@ -7,7 +7,13 @@
 
 #include "logging.h"
 
+#include <KConfigGroup>
+#include <KLocalizedString>
+#include <KNotification>
+#include <KSharedConfig>
+
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDateTime>
 
@@ -33,6 +39,7 @@ Daemon::Daemon(QObject *parent)
     , m_auditor(m_session)
     , m_kwin(u"org.kde.KWin"_s, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForRegistration)
     , m_previewCaller(QString(), QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForUnregistration)
+    , m_notifications(u"org.freedesktop.Notifications"_s, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForRegistration)
 {
     m_settings.importEffectKeys();
     connect(m_settingsWatcher.get(), &KConfigWatcher::configChanged, this, [this] {
@@ -53,6 +60,12 @@ Daemon::Daemon(QObject *parent)
     connect(&m_session, &WaylandSession::ready, this, &Daemon::onReady);
     connect(&m_session, &WaylandSession::lost, this, &Daemon::onLost);
     connect(&m_kwin, &QDBusServiceWatcher::serviceRegistered, this, &Daemon::onKWinStarted);
+    // At login the daemon may start before Plasma, which shows the notifications: a question then would be lost.
+    connect(&m_notifications, &QDBusServiceWatcher::serviceRegistered, this, &Daemon::askTypes);
+    connect(&m_shortcut, &PauseShortcut::pressed, this, [this] {
+        qCInfo(OLEDCARE) << (m_pausedUntil != 0 ? "Resumed" : "Paused") << "with the shortcut";
+        m_pausedUntil != 0 ? Resume() : Pause(0);
+    });
     onKWinStarted();
 }
 
@@ -116,6 +129,43 @@ void Daemon::detect()
         m_displays += display;
     }
     update();
+    askTypes();
+}
+
+// A display that only looks OLED by its model name is protected, and the user is asked once whether it is: also across
+// restarts of the daemon, whether or not they answer.
+void Daemon::askTypes()
+{
+    if (!QDBusConnection::sessionBus().interface()->isServiceRegistered(m_notifications.watchedServices().constFirst())) {
+        return;
+    }
+    KConfigGroup asked = KSharedConfig::openStateConfig()->group(u"AskedType"_s);
+    for (const Display &display : std::as_const(m_displays)) {
+        if (display.source != Source::Database || asked.readEntry(display.id, false)) {
+            continue;
+        }
+        asked.writeEntry(display.id, true);
+        asked.sync();
+        qCInfo(OLEDCARE) << "Asking whether" << display.connector << "is OLED";
+        auto *notification = new KNotification(u"askType"_s, KNotification::Persistent, this);
+        notification->setTitle(display.label.isEmpty() ? display.connector : u"%1 (%2)"_s.arg(display.label, display.connector));
+        notification->setText(i18n("This display seems to be OLED, so it is being protected. Is that right?"));
+        const QString uuid = display.id;
+        const QString label = display.label;
+        connect(notification->addAction(i18n("Yes, it is OLED")), &KNotificationAction::activated, this, [this, uuid, label] {
+            setType(uuid, PanelType::Oled, label);
+        });
+        connect(notification->addAction(i18n("No, it is not")), &KNotificationAction::activated, this, [this, uuid, label] {
+            setType(uuid, PanelType::Lcd, label);
+        });
+        notification->sendEvent();
+    }
+}
+
+void Daemon::setType(const QString &uuid, PanelType type, const QString &label)
+{
+    m_settings.setDisplayType(uuid, type, label);
+    detect();
 }
 
 QStringList Daemon::oledOutputs() const
@@ -273,8 +323,7 @@ void Daemon::SetOutputType(const QString &uuid, const QString &type)
                        display == m_displays.end() ? u"There is no display \"%1\""_s.arg(uuid) : u"The type has to be oled, lcd or auto"_s);
         return;
     }
-    m_settings.setDisplayType(uuid, choice, display->label);
-    detect();
+    setType(uuid, choice, display->label);
 }
 
 void Daemon::Reset()

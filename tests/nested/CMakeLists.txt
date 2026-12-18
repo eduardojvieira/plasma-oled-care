@@ -105,6 +105,10 @@ oledcare_add_daemon_test(-recovery ARGUMENTS ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR
 oledcare_add_daemon_test(-effect.unsupported ARGUMENTS unsupported ENVIRONMENT NO_GPU=1)
 oledcare_add_daemon_test(-effect.not-installed ARGUMENTS not-installed ENVIRONMENT EFFECT=)
 oledcare_add_daemon_test(-wakeups)
+# RF7. KWin only handles keys without --no-global-shortcuts, as with PLASMA=1.
+oledcare_add_daemon_test(-shortcut)
+oledcare_add_daemon_test(-shortcut.keys ENVIRONMENT PLASMA=1)
+oledcare_add_daemon_test(-question ENVIRONMENT OUTPUTS=2)
 oledcare_add_daemon_test(-latency)
 set_tests_properties(nested.daemon-latency PROPERTIES RUN_SERIAL TRUE)
 # The audit (RF6) moves the clocks of the daemon forward, to see a day go by.

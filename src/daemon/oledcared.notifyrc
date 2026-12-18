@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+[Global]
+IconName=video-display
+Comment=Plasma OLED Care
+Comment[es]=Plasma OLED Care
+
+[Event/askType]
+Name=Is a display OLED?
+Name[es]=¿Es OLED una pantalla?
+Comment=A display looks OLED by its model name only
+Comment[es]=Una pantalla parece OLED solo por el nombre del modelo
+Action=Popup

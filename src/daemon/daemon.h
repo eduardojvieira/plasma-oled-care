@@ -10,6 +10,7 @@
 #include "effect.h"
 #include "guard.h"
 #include "settings.h"
+#include "shortcut.h"
 #include "walltimer.h"
 #include "waylandsession.h"
 
@@ -62,6 +63,8 @@ private:
     void onLost();
     void onKWinStarted();
     void detect();
+    void askTypes();
+    void setType(const QString &uuid, OledCare::PanelType type, const QString &label);
     void update();
     void apply();
     void scheduleTick();
@@ -79,6 +82,8 @@ private:
     WaylandSession m_session;
     Guard m_guard;
     Auditor m_auditor;
+    PauseShortcut m_shortcut;
+    QDBusServiceWatcher m_notifications;
     QDBusServiceWatcher m_kwin;
     QStringList m_connectors;
     bool m_connectorsKnown = false;

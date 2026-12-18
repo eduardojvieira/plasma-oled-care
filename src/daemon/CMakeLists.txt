@@ -10,6 +10,7 @@ target_sources(oledcared PRIVATE
     guard.cpp guard.h
     inhibitions.cpp inhibitions.h
     main.cpp
+    shortcut.cpp shortcut.h
     walltimer.cpp walltimer.h
     waylandsession.cpp waylandsession.h
 )
@@ -21,5 +22,9 @@ ecm_add_wayland_client_protocol(oledcared
 )
 ecm_add_wayland_client_protocol(oledcared PROTOCOL ${PLASMA_WAYLAND_PROTOCOLS_DIR}/dpms.xml BASENAME dpms)
 target_compile_definitions(oledcared PRIVATE OLEDCARE_VERSION="${PROJECT_VERSION}")
-target_link_libraries(oledcared PRIVATE oledcare_common KF6::CoreAddons KF6::I18n Wayland::Client)
+target_link_libraries(oledcared PRIVATE oledcare_common KF6::CoreAddons KF6::I18n KF6::Notifications Wayland::Client)
+# Also built in, so that it works from the build tree: KNotification looks in :/knotifications6 too.
+qt_add_resources(oledcared notifyrc PREFIX /knotifications6 FILES oledcared.notifyrc)
 install(TARGETS oledcared DESTINATION ${KDE_INSTALL_LIBEXECDIR} COMPONENT daemon)
+# Where System Settings finds it, to let the user change how it is shown.
+install(FILES oledcared.notifyrc DESTINATION ${KDE_INSTALL_KNOTIFYRCDIR} COMPONENT daemon)

@@ -79,6 +79,12 @@ class FakeDaemon(Fake):
     script, service, path = "fakedaemon.py", SERVICE, PATH
 
 
+class FakeNotifications(Fake):
+    """The notification server of Plasma: see fakenotifications.py. set(invoke=[id, key]) presses a button."""
+
+    script, service, path = "fakenotifications.py", "org.freedesktop.Notifications", "/org/freedesktop/Notifications"
+
+
 class FakeSystemd(Fake):
     """The unit of the daemon, as systemd --user would show it: see fakesystemd.py."""
 
