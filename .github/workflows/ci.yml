@@ -25,7 +25,8 @@ jobs:
           pacman -Syu --noconfirm --needed git gcc cmake extra-cmake-modules ninja clang \
             qt6-base qt6-declarative kconfig kwin layer-shell-qt dbus python python-gobject \
             kcoreaddons kwindowsystem libkscreen libepoxy libdrm wayland wayland-protocols pkgconf ki18n systemd \
-            plasma-workspace plasma-desktop kactivitymanagerd bubblewrap
+            plasma-workspace plasma-desktop kactivitymanagerd bubblewrap \
+            kglobalaccel kcmutils knotifications kdeclarative kirigami kpackage plasma-wayland-protocols at-spi2-core
           # The image ships no machine id, and D-Bus needs one.
           dbus-uuidgen --ensure=/etc/machine-id
 
