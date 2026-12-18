@@ -83,9 +83,9 @@ El burn-in no se repara por software. Se retrasa de tres formas, y todo el produ
 
 **Efecto `oledcare`**: solo ejecuta. Recibe parámetros ya resueltos y reacciona a lo que exige respuesta inmediata: ratón sobre el panel, foco y pantalla completa.
 
-**`kcm_oledcare`**: módulo QML (Kirigami) en Preferencias del sistema, sección Pantalla.
+**`kcm_oledcare`**: módulo QML (Kirigami) en Preferencias del sistema, sección Pantalla. Preferencias del sistema solo busca módulos en las rutas de plugins de Qt: instalado en un prefijo de usuario como `~/.local`, el componente `externalmodule` lo lista igualmente y lo abre en una ventana propia (RESEARCH.md, fase 3).
 
-**Applet**: estado, pausa temporal y acceso a la configuración.
+**Applet**: estado, pausa temporal y acceso a la configuración. Solo QML: habla con el daemon mediante `org.kde.plasma.workspace.dbus`, que no es API estable. Usa `DBusServiceWatcher` (Plasma 6.1), `asyncCall` (6.2) y `SignalWatcher` (6.4), y depende de un arreglo de registro de 6.5: necesita Plasma 6.5 o posterior; solo se ha probado en 6.8.4. Con un Plasma anterior, la bandeja muestra el error de carga de Plasma en lugar del applet; el KCM y la CLI siguen funcionando.
 
 **`oledcarectl`**: las mismas operaciones por terminal. Es también la vía de prueba automática.
 
@@ -182,7 +182,7 @@ Se evalúa en orden y gana la primera respuesta. El resultado se guarda por iden
 Comportamiento:
 
 - Capas 1 a 3: se protege directamente.
-- Capa 4: se protege y se muestra una notificación única: "Parece que esta pantalla es OLED. ¿Es correcto?".
+- Capa 4: se protege y se pregunta con una notificación: «Parece que esta pantalla es OLED, así que se está protegiendo. ¿Es correcto?», con «Sí, es OLED» y «No, no lo es». La respuesta queda como elección del usuario. Se pregunta una sola vez por monitor, conteste o no, también tras reiniciar el daemon (`[AskedType]` de `oledcaredstaterc`). Si aún no hay servidor de notificaciones, porque Plasma tarda en arrancar, espera a que aparezca.
 - Capa 5: no se protege. El KCM muestra "Tipo desconocido" con un selector.
 - Conectar o desconectar monitores reevalúa las salidas sin reiniciar nada.
 - Se lee de `/sys/class/drm/*/edid` y de libdrm como usuario normal. Nunca se pide root.
@@ -276,6 +276,8 @@ Lista recomendaciones con su estado y un botón por arreglo. **Nunca cambia nada
 ### RF7. Pausa
 
 Desde el applet, la CLI y un atajo global: 15 min, 1 h o hasta reanudar. Pensado para trabajo con color. Termina a la hora anunciada aunque el equipo se suspenda entretanto. La pausa no sobrevive al daemon: al volver a arrancar, protege. La CLI está en la fase 2; el applet y el atajo, en la 3.
+
+El atajo («Pausar o reanudar la protección», componente `plasma-oled-care`, acción `toggle-pause`) no trae tecla: se le da en el KCM o en Atajos. Pausa hasta reanudar, o reanuda si ya está en pausa. El daemon lo registra en kglobalaccel por D-Bus, sin `KGlobalAccel` (D9), y conserva la tecla que haya elegido el usuario.
 
 ### RF8. Muestreo y mapa de desgaste (`sense`)
 

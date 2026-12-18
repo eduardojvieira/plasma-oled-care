@@ -57,6 +57,7 @@ cd tests/nested && SCALE=1.5 EFFECT=../../src/effect ./run-nested.sh ./check-pan
 - `accessibility.py` lee la interfaz por AT-SPI. Fija el bus de accesibilidad de la caja y se niega a correr con `DISPLAY` o con otro bus: **nunca lo relajes**, manejaría tus programas reales. La caja no tiene systemd: `a11y.Registry()` arranca `at-spi2-registryd`. Los programas Qt solo publican su árbol con `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`.
 - Las ventanas de la interfaz necesitan `ui.DESKTOP` (`XDG_CURRENT_DESKTOP=KDE`…): sin eso Qt no carga el tema de KDE y pierde colores, fuentes y estilo.
 - Para capturas en otro idioma, el locale tiene que existir (`locale -a`): con uno que falte, nuestras cadenas salen en inglés aunque las de KDE se traduzcan.
+- `ui.FakeNotifications` (`fakenotifications.py`) hace de servidor de notificaciones y pulsa sus botones con `set(invoke=…)`. Las teclas de un atajo global solo llegan con `PLASMA=1`: sin él, KWin arranca con `--no-global-shortcuts`.
 
 ## Lo que no es obvio de KWin
 
@@ -76,7 +77,8 @@ Comprobado en KWin 6.8.4. Los detalles están en RESEARCH.md.
 - Un efecto scripted no puede limpiar al descargarse: las animaciones desaparecen, pero lo puesto con `setData()` se queda en la ventana.
 - `effect.animationEnded` llega a JS siempre con id 0: no dice qué animación terminó.
 - KWin no pinta las ventanas de otra actividad aunque estén animadas: ahí un fundido no termina nunca.
-- `--no-global-shortcuts` desactiva también los bordes de pantalla: un panel oculto no vuelve con el puntero.
+- `--no-global-shortcuts` desactiva también los bordes de pantalla: un panel oculto no vuelve con el puntero. `org.kde.kglobalaccel` sigue en el bus, pero KWin no atiende las teclas.
+- kglobalacceld vive dentro de `kwin_wayland`. En `kglobalaccel`, `shortcut(as)` solo responde con el identificador completo de cuatro textos; con dos devuelve una lista vacía.
 - En C++, `ScreenPrePaintData::paint` llega vacío. El daño real está en `deviceRegion` de `paintScreen()`, y cubre ventanas enteras.
 - Los plugins C++ solo cargan en la versión exacta de KWin con la que se compilaron.
 - `BackendOutput::deviceOffset` no sirve para pixel shift: es para duplicar pantallas y no está en el protocolo Wayland.
@@ -102,6 +104,7 @@ Comprobado en Plasma 6.8.4.
 - `DBus.Properties` no decodifica `PropertiesChanged`: usa `GetAll` y un `SignalWatcher` sobre `org.freedesktop.DBus.Properties`.
 - Un applet copiado con Plasma en marcha no aparece hasta el siguiente inicio de sesión; con `kpackagetool6`, al momento, pero solo si Plasma lleva más de 20 s en marcha (caché de KPackage).
 - Un applet abierto no pasa a los iconos ocultos aunque su estado sea `Passive`: ciérralo antes de comprobarlo.
+- Una notificación enviada antes de que arranque Plasma se pierde: la activación retiene la llamada hasta 60 s, pero D-Bus solo espera 25. Espera a que aparezca `org.freedesktop.Notifications`.
 - Preferencias del sistema solo busca módulos en las rutas de plugins de Qt. Fuera de ellas, un `.desktop` en `externalmodules/` lo lista, y KService solo lo lanza si es ejecutable.
 
 ## Convenciones

@@ -162,6 +162,38 @@ Fuentes leídas: powerdevil y plasma-workspace 6.8.4. PowerDevil no corre en la 
 - Si un panel ejecuta su compensación durante una suspensión, cuando puede estar sin corriente. La auditoría lo cuenta como descanso.
 - El brillo de una pantalla real: `display0` es la primera que conoce PowerDevil. Con un monitor externo por DDC/CI puede no ser el panel OLED.
 
+### Medido en la fase 3: interfaz, atajo, notificación e instalación
+
+Todo en el KWin anidado de 6.8.4 y, para el applet y las teclas, con un `plasmashell` real en la caja (`PLASMA=1`).
+
+| Pregunta | Resultado | Consecuencia |
+|---|---|---|
+| ¿Funciona `KGlobalAccel` en el daemon (D9)? | No: crear una `QAction` en un `QCoreApplication` cuelga el proceso. kglobalacceld vive dentro de `kwin_wayland`, y `org.kde.kglobalaccel` existe también con `--no-global-shortcuts`, aunque así KWin no atiende las teclas. | El daemon habla con kglobalaccel por D-Bus: `doRegister` y `setShortcut(as, ai, u)` con `SetPresent` (2) y sin `NoAutoloading`, para conservar la tecla del usuario. Escucha `globalShortcutPressed`. `shortcut(as)` solo responde con el identificador completo de cuatro textos: con dos devuelve una lista vacía. |
+| ¿Funciona `KNotification`? | Sí, en un `QCoreApplication`, si encuentra el notifyrc: el daemon lo lleva dentro, en `:/knotifications6/`, y además lo instala. Los botones solo funcionan mientras vive el objeto: la notificación es persistente. | Sin cambiar D9. |
+| ¿Qué pasa si el daemon pregunta antes de que Plasma arranque? | El archivo de activación de Plasma lanza `plasma_waitforname`, que retiene la llamada hasta 60 s, pero una llamada D-Bus solo espera 25 s: la pregunta se perdería. | El daemon espera a que aparezca `org.freedesktop.Notifications`. La prueba espera 27 s antes de dar el servidor. |
+| ¿Qué ofrece `org.kde.plasma.workspace.dbus` a un applet QML? | `DBusServiceWatcher` (6.1), `asyncCall` (6.2), `Properties` y `SignalWatcher` (6.4) y un arreglo de registro (6.5). Envuelve los valores: un texto llega como objeto y una lista de textos no es un `Array`. `DBus.Properties` no decodifica `PropertiesChanged`. En `asyncCall` la clave es `iface` y la firma va entre paréntesis. | El applet usa `GetAll` y un `SignalWatcher` sobre `org.freedesktop.DBus.Properties`. Mínimo: Plasma 6.5. |
+| ¿Aparece el applet solo en la bandeja? | Sí, sin añadirlo a mano: con `X-Plasma-NotificationAreaCategory` y `EnabledByDefault`. Copiado con Plasma en marcha, como hace `cmake --install`, aparece al siguiente inicio de sesión. Con `kpackagetool6`, al momento, si Plasma lleva más de 20 s en marcha: antes, KPackage responde con la lista que leyó al arrancar. | `check-plasma-tray.py`. |
+| ¿Encuentra Preferencias del sistema un módulo en `~/.local`? | No: solo busca en las rutas de plugins de Qt. Un `.desktop` en `plasma/systemsettings/externalmodules/` lo lista y lo abre con `kcmshell6`, pero KService solo lanza un `.desktop` fuera de los sitios de siempre si es ejecutable; si no, muestra un aviso. | Componente `externalmodule`, que se instala ejecutable. Formas de instalarlo, abajo. |
+| ¿Toman los programas de la caja el tema de KDE? | Solo con `XDG_CURRENT_DESKTOP=KDE`, `KDE_FULL_SESSION=true` y `KDE_SESSION_VERSION=6`; sin ellos Qt no carga el tema de plataforma de KDE y pierde colores, fuentes y estilo. | `ui.DESKTOP`. |
+| ¿Se puede usar la interfaz con el teclado y leerla con un lector de pantalla? | Se comprobó por AT-SPI: Tab llega a todos los controles del KCM, de la auditoría y del applet, cada uno con nombre, y sus acciones llegan al daemon. Hallados y corregidos: el botón del atajo se leía «None» y el applet no seguía los cambios del daemon. | `check-ui-keyboard.py`, `check-plasma-applet.py`. Sin probar con orca, que no está instalado. |
+
+**Arranque del daemon con un systemd real.** ¿Arranca el KCM el daemon con un systemd real? Sí. Se comprobó con un `systemd --user` 262 privado, dentro de bwrap y sin acceso a `/run/user/1000`, al bus del sistema ni al journal. Sus unidades, su configuración y su `XDG_RUNTIME_DIR` estaban en la caja, su API en el bus de la caja y tenía un cgroup propio, borrado al acabar. Con la unidad instalada, con sus restricciones, y el daemon en el KWin anidado, el `ServiceControl` real pasó por estos estados. «Iniciar» desde `inactive` da `starting` y luego `active`, y deja el enlace en `graphical-session.target.wants`, como `systemctl --user enable`. Tras un `SIGKILL` muestra `inactive` unos 20 ms, luego `starting` y `active`: systemd lo relanza solo. Tras cinco muertes seguidas queda en `start-limit-hit`. «Reintentar» desde `start-limit-hit` y desde `failed` lo devuelve a `active`, con un `inactive` de unos 3 ms entre los dos `starting`, menos de un fotograma. La unidad instalada solo se queda en `failed` por el límite de arranques: para ver `failed` sin más hubo que añadir `Restart=no` en la caja. El ensayo encontró dos fallos, ya corregidos: el KCM leía todos los estados como `inactive` y «Reintentar» no llamaba a `ResetFailedUnit`.
+
+**Formas de que Preferencias del sistema encuentre el módulo**, ensayadas en la caja con un prefijo de usuario:
+
+| Forma | Qué hace falta | Coste |
+|---|---|---|
+| A. `QT_PLUGIN_PATH` | Añadir `<prefijo>/lib/qt6/plugins` en `~/.config/environment.d/` | Volver a iniciar sesión. Afecta a todos los programas Qt de la sesión. Queda dentro de Preferencias del sistema, como cualquier módulo. |
+| B. Módulo externo | `cmake --install <build> --prefix <prefijo> --component externalmodule` | Nada más. Se lista en Pantalla y se abre en una ventana propia; Preferencias del sistema muestra además una página que avisa de que lanzó otro programa. |
+| C. Sin integrar | `kcmshell6 <prefijo>/lib/qt6/plugins/plasma/kcms/systemsettings/kcm_oledcare.so` | Nada. No aparece en Preferencias del sistema; se abre desde un lanzador o la terminal. |
+| D. Instalación del sistema | Prefijo `/usr` con `sudo`, o un paquete (fase 4) | Permisos de administrador. Es la forma normal; no se pudo ensayar sin root. |
+
+**Sin comprobar**:
+
+- La lectura con orca: pasos para hacerlo a mano en el informe de la fase.
+- Una tecla real del atajo en una sesión real: en la caja se pulsó con `fake_input` en un KWin sin `--no-global-shortcuts`.
+- La notificación en el Plasma real: en la caja la recibe un servidor de notificaciones simulado.
+
 ## 3. Qué hace ASUS
 
 **Portátiles (MyASUS)**, según [ASUS](https://www.asus.com/us/content/3-biggest-oled-display-concerns-and-how-asus-resolves-them/) y su [blog](https://www.asus.com/us/blog/3-things-to-know-before-buying-an-oled-laptop/):
