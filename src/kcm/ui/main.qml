@@ -275,13 +275,25 @@ KCM.SimpleKCM {
                 accessibleName: i18nd(root.domain, "Brightness of unfocused windows")
             }
             QQC2.CheckBox {
+                id: fullScreen
                 // RF5: with a single display, a full screen window already stops everything on it.
                 visible: root.daemon.outputs.length > 1
                 Kirigami.FormData.label: i18nd(root.domain, "Full screen:")
-                text: i18nd(root.domain, "Stop protecting every display while a game or video is full screen on one")
+                text: i18nd(root.domain, "Prioritize performance in games")
+                Accessible.description: fullScreenHint.text
                 checked: kcm.settings.prioritizeFullScreen
                 onToggled: kcm.settings.prioritizeFullScreen = checked
                 KCM.SettingStateBinding { configObject: kcm.settings; settingName: "PrioritizeFullScreen" }
+            }
+            // Apart and wrapped: one long line in a longer language would turn the whole form narrow.
+            QQC2.Label {
+                id: fullScreenHint
+                visible: fullScreen.visible
+                text: i18nd(root.domain, "A game or video in full screen already turns protection off on its display. With this, it turns it off on the others too, so that nothing slows it down.")
+                font: Kirigami.Theme.smallFont
+                color: Kirigami.Theme.disabledTextColor
+                wrapMode: Text.Wrap
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 22
             }
 
             RowLayout {

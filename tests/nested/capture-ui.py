@@ -7,9 +7,11 @@
     OLEDCARE_THEME=ryoku OLEDCARE_THEME_SOURCE=~/.local/share OLEDCARE_KCM=... OLEDCARE_APPLET=... \\
         WIDTH=1400 HEIGHT=1100 ./run-nested.sh ./capture-ui.py <directory> [state...]
 
-OLEDCARE_THEME is breeze-light, breeze-dark or ryoku. Without states, it takes them all.
+OLEDCARE_THEME is breeze-light, breeze-dark or ryoku. Without states, it takes them all. For another language, set
+LANGUAGE and give its compiled catalog in OLEDCARE_CATALOG, such as build/po/es/plasma_oled_care.mo.
 """
 import os
+import shutil
 import sys
 import time
 
@@ -23,6 +25,12 @@ directory = os.path.abspath(sys.argv[1])
 os.makedirs(directory, exist_ok=True)
 theme = os.environ.get("OLEDCARE_THEME", "breeze-light")
 ui.apply_theme(theme)
+language = os.environ.get("LANGUAGE", "en").split(":")[0]
+if os.environ.get("OLEDCARE_CATALOG"):
+    # Where KLocalizedString looks for it, as it would once installed.
+    messages = os.path.join(os.environ["XDG_DATA_HOME"], "locale", language, "LC_MESSAGES")
+    os.makedirs(messages, exist_ok=True)
+    shutil.copy(os.environ["OLEDCARE_CATALOG"], os.path.join(messages, "plasma_oled_care.mo"))
 
 now = int(time.time())
 LAPTOP = {"uuid": "edid:3f2a", "connector": "eDP-1", "label": "Samsung ATNA60YV02-0", "type": "oled", "source": "database",
@@ -53,7 +61,8 @@ wanted = sys.argv[2:] or list(STATES) + ["stopped"]
 
 def capture(name, width, height):
     ui.place(width, height)
-    path = os.path.join(directory, f"{name}-{theme}-scale-{harness.scale():g}.png")
+    suffix = "" if language == "en" else f"-{language}"
+    path = os.path.join(directory, f"{name}-{theme}-scale-{harness.scale():g}{suffix}.png")
     Shot(window=True).save(path)
     print(f"saved {path}", flush=True)
 

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma-oled-care\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 12:41-0300\n"
+"POT-Creation-Date: 2026-12-18 12:46-0300\n"
 "PO-Revision-Date: 2026-12-18 13:10-0300\n"
 "Last-Translator: eduardojvieira "
 "<11748124+eduardojvieira@users.noreply.github.com>\n"
@@ -26,7 +26,7 @@ msgstr "Configurar Protección OLED…"
 msgid "OLED Care"
 msgstr "Protección OLED"
 
-#: src/applet/package/contents/ui/main.qml:204 src/kcm/ui/main.qml:362
+#: src/applet/package/contents/ui/main.qml:204 src/kcm/ui/main.qml:374
 #, kde-format
 msgid "Pause:"
 msgstr "Pausar:"
@@ -36,27 +36,27 @@ msgstr "Pausar:"
 msgid "15 min"
 msgstr "15 min"
 
-#: src/applet/package/contents/ui/main.qml:208 src/kcm/ui/main.qml:367
+#: src/applet/package/contents/ui/main.qml:208 src/kcm/ui/main.qml:379
 #, kde-format
 msgid "Pause for 15 minutes"
 msgstr "Pausar 15 minutos"
 
-#: src/applet/package/contents/ui/main.qml:212 src/kcm/ui/main.qml:371
+#: src/applet/package/contents/ui/main.qml:212 src/kcm/ui/main.qml:383
 #, kde-format
 msgid "1 hour"
 msgstr "1 hora"
 
-#: src/applet/package/contents/ui/main.qml:213 src/kcm/ui/main.qml:372
+#: src/applet/package/contents/ui/main.qml:213 src/kcm/ui/main.qml:384
 #, kde-format
 msgid "Pause for 1 hour"
 msgstr "Pausar 1 hora"
 
-#: src/applet/package/contents/ui/main.qml:217 src/kcm/ui/main.qml:376
+#: src/applet/package/contents/ui/main.qml:217 src/kcm/ui/main.qml:388
 #, kde-format
 msgid "Until resumed"
 msgstr "Hasta reanudar"
 
-#: src/applet/package/contents/ui/main.qml:218 src/kcm/ui/main.qml:377
+#: src/applet/package/contents/ui/main.qml:218 src/kcm/ui/main.qml:389
 #, kde-format
 msgid "Pause until resumed"
 msgstr "Pausar hasta reanudar"
@@ -520,7 +520,7 @@ msgstr "Plasma OLED Care"
 msgid "Pause or Resume Protection"
 msgstr "Pausar o reanudar la protección"
 
-#: src/kcm/service.cpp:71
+#: src/kcm/service.cpp:72
 #, kde-format
 msgid "systemd could not start the protection service: %1"
 msgstr "systemd no pudo iniciar el servicio de protección: %1"
@@ -834,7 +834,7 @@ msgctxt "@label move up to 4 px every 3 min"
 msgid "every"
 msgstr "cada"
 
-#: src/kcm/ui/main.qml:251 src/kcm/ui/main.qml:328
+#: src/kcm/ui/main.qml:251 src/kcm/ui/main.qml:340
 #, kde-format
 msgctxt "@label unit: minutes"
 msgid "min"
@@ -865,96 +865,103 @@ msgstr "Atenuarlas"
 msgid "Brightness of unfocused windows"
 msgstr "Brillo de las ventanas sin foco"
 
-#: src/kcm/ui/main.qml:280
+#: src/kcm/ui/main.qml:281
 #, kde-format
 msgid "Full screen:"
 msgstr "Pantalla completa:"
 
-#: src/kcm/ui/main.qml:281
+#: src/kcm/ui/main.qml:282
+#, kde-format
+msgid "Prioritize performance in games"
+msgstr "Priorizar el rendimiento en juegos"
+
+#: src/kcm/ui/main.qml:292
 #, kde-format
 msgid ""
-"Stop protecting every display while a game or video is full screen on one"
+"A game or video in full screen already turns protection off on its display. "
+"With this, it turns it off on the others too, so that nothing slows it down."
 msgstr ""
-"Dejar de proteger todas las pantallas mientras un juego o un vídeo ocupe una "
-"a pantalla completa"
+"Un juego o un vídeo a pantalla completa ya desactiva la protección en su "
+"pantalla. Con esto, también la desactiva en las demás, para que nada lo "
+"ralentice."
 
-#: src/kcm/ui/main.qml:288
+#: src/kcm/ui/main.qml:300
 #, kde-format
 msgid "Fades:"
 msgstr "Fundidos:"
 
-#: src/kcm/ui/main.qml:292 src/kcm/ui/main.qml:301
+#: src/kcm/ui/main.qml:304 src/kcm/ui/main.qml:313
 #, kde-format
 msgctxt "@label unit: milliseconds"
 msgid "ms"
 msgstr "ms"
 
-#: src/kcm/ui/main.qml:296
+#: src/kcm/ui/main.qml:308
 #, kde-format
 msgid "Length of the fades, in milliseconds"
 msgstr "Duración de los fundidos, en milisegundos"
 
-#: src/kcm/ui/main.qml:298
+#: src/kcm/ui/main.qml:310
 #, kde-format
 msgid "dim again after"
 msgstr "volver a atenuar tras"
 
-#: src/kcm/ui/main.qml:305
+#: src/kcm/ui/main.qml:317
 #, kde-format
 msgid "Wait before dimming a panel again, in milliseconds"
 msgstr "Espera antes de volver a atenuar un panel, en milisegundos"
 
-#: src/kcm/ui/main.qml:311
+#: src/kcm/ui/main.qml:323
 #, kde-format
 msgid "When nobody is looking"
 msgstr "Cuando nadie mira"
 
-#: src/kcm/ui/main.qml:315
+#: src/kcm/ui/main.qml:327
 #, kde-format
 msgid "Static guard:"
 msgstr "Guardia estática:"
 
-#: src/kcm/ui/main.qml:319
+#: src/kcm/ui/main.qml:331
 #, kde-format
 msgid "After"
 msgstr "Tras"
 
-#: src/kcm/ui/main.qml:320
+#: src/kcm/ui/main.qml:332
 #, kde-format
 msgid "Dim more when nobody uses the computer"
 msgstr "Atenuar más cuando nadie use el equipo"
 
-#: src/kcm/ui/main.qml:332
+#: src/kcm/ui/main.qml:344
 #, kde-format
 msgid "Minutes without use before the guard"
 msgstr "Minutos sin uso antes de la guardia"
 
-#: src/kcm/ui/main.qml:334
+#: src/kcm/ui/main.qml:346
 #, kde-format
 msgid "without use"
 msgstr "sin uso"
 
-#: src/kcm/ui/main.qml:337
+#: src/kcm/ui/main.qml:349
 #, kde-format
 msgid "Panels:"
 msgstr "Paneles:"
 
-#: src/kcm/ui/main.qml:340
+#: src/kcm/ui/main.qml:352
 #, kde-format
 msgid "Brightness of the panels during the guard"
 msgstr "Brillo de los paneles durante la guardia"
 
-#: src/kcm/ui/main.qml:343
+#: src/kcm/ui/main.qml:355
 #, kde-format
 msgid "Whole screen:"
 msgstr "Toda la pantalla:"
 
-#: src/kcm/ui/main.qml:346
+#: src/kcm/ui/main.qml:358
 #, kde-format
 msgid "Brightness of the whole screen during the guard"
 msgstr "Brillo de toda la pantalla durante la guardia"
 
-#: src/kcm/ui/main.qml:349
+#: src/kcm/ui/main.qml:361
 #, kde-format
 msgid ""
 "The whole screen is only dimmed when no application keeps it on, as a video "
@@ -963,27 +970,27 @@ msgstr ""
 "Toda la pantalla solo se atenúa cuando ninguna aplicación la mantiene "
 "encendida, como hace un reproductor de vídeo."
 
-#: src/kcm/ui/main.qml:358
+#: src/kcm/ui/main.qml:370
 #, kde-format
 msgid "Pause"
 msgstr "Pausa"
 
-#: src/kcm/ui/main.qml:366
+#: src/kcm/ui/main.qml:378
 #, kde-format
 msgid "15 minutes"
 msgstr "15 minutos"
 
-#: src/kcm/ui/main.qml:383
+#: src/kcm/ui/main.qml:395
 #, kde-format
 msgid "Pause or resume:"
 msgstr "Pausar o reanudar:"
 
-#: src/kcm/ui/main.qml:389
+#: src/kcm/ui/main.qml:401
 #, kde-format
 msgid "Shortcut to pause or resume protection: %1"
 msgstr "Atajo para pausar o reanudar la protección: %1"
 
-#: src/kcm/ui/main.qml:400
+#: src/kcm/ui/main.qml:412
 #, kde-format
 msgid "Review System Settings…"
 msgstr "Revisar la configuración del sistema…"
