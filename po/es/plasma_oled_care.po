@@ -79,7 +79,7 @@ msgstr "La protección está en pausa hasta que la reanudes."
 #: src/common/qml/status.js:22
 #, kde-format
 msgid "Protection is paused until %1."
-msgstr "La protección está en pausa hasta las %1."
+msgstr "Hasta las %1, la protección está en pausa."
 
 #: src/common/qml/status.js:27
 #, kde-format
