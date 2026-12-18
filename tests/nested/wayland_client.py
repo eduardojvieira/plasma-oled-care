@@ -43,17 +43,19 @@ class WaylandClient:
         self._next = FIRST_FREE
         self._buffer = b""
         self._globals = {}
+        self._names = {}  # Every global of each interface, in the order KWin announced them.
         self.send(DISPLAY, 1, uint(REGISTRY))
         self.roundtrip()
 
     def close(self):
         self._socket.close()
 
-    def bind(self, interface, version):
-        """Returns the object, or skips the test if KWin does not have that interface."""
+    def bind(self, interface, version, name=None):
+        """Returns the object, or skips the test if KWin does not have that interface. name chooses among several globals."""
         if interface not in self._globals:
             harness.skip(f"KWin does not offer {interface}")
-        name, offered = self._globals[interface]
+        last, offered = self._globals[interface]
+        name = last if name is None else name
         new = self.new_id()
         self.send(REGISTRY, 0, uint(name) + string(interface) + uint(min(offered, version), new))
         return new
@@ -81,6 +83,7 @@ class WaylandClient:
                 interface = payload[8:8 + length - 1].decode()
                 version = struct.unpack_from("=I", payload, 8 + length + -length % 4)[0]
                 self._globals[interface] = (name, version)
+                self._names.setdefault(interface, []).append(name)
             events.append((target, opcode, payload))
 
     def _wait_for(self, target, opcode):
@@ -146,3 +149,35 @@ class Inhibitor(WaylandClient):
 
     def __exit__(self, *_):
         self.close()
+
+
+class Dpms(WaylandClient):
+    """What KWin says of the power of each output, through org_kde_kwin_dpms: 0 on, 3 off."""
+
+    def __init__(self):
+        super().__init__()
+        manager = self.bind("org_kde_kwin_dpms_manager", 1)
+        self._connector, self._output, self._modes = {}, {}, {}
+        for name in self._names["wl_output"]:
+            output, dpms = self.bind("wl_output", 4, name), self.new_id()
+            self.send(manager, 0, uint(dpms, output))
+            self._output[dpms] = output
+        self.modes()
+
+    def modes(self):
+        """By connector."""
+        for target, opcode, payload in self.roundtrip():
+            if target in self._output and opcode == 1:
+                self._modes[self._output[target]] = struct.unpack("=I", payload)[0]
+            elif target in self._output.values() and opcode == 4:  # wl_output.name
+                self._connector[target] = payload[4:4 + struct.unpack_from("=I", payload)[0] - 1].decode()
+        return {self._connector[output]: mode for output, mode in self._modes.items()}
+
+    def mode(self):
+        """Of the only output."""
+        return next(iter(self.modes().values()), None)
+
+    def turn_off(self, connector):
+        dpms = next(dpms for dpms, output in self._output.items() if self._connector[output] == connector)
+        self.send(dpms, 0, uint(3))
+        self.roundtrip()

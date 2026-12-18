@@ -190,7 +190,8 @@ void printEntry(const QVariantMap &entry)
     } else if (check == "panel-rest"_L1) {
         title = i18n("On since the screen last stayed off for 10 minutes");
         current = duration(entry[u"current"_s].toLongLong());
-        advice += i18n("Many OLED panels even out their wear while they stay off. To turn off the screen now: %1", fix);
+        advice += entry[u"everyScreen"_s].toBool() ? i18n("Many OLED panels even out their wear while they stay off. To turn off every screen now: %1", fix)
+                                                   : i18n("Many OLED panels even out their wear while they stay off. To turn off the screen now: %1", fix);
     }
     print(i18nc("id: what: how it is", "%1: %2: %3", id, title, current));
     if (entry[u"undoable"_s].toBool()) {

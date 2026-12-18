@@ -66,6 +66,15 @@ with Plasma() as plasma, Daemon():
     check("a panel is not left always visible", lambda: refused("ApplyFix", "ss", ID, "none"), lambda got: got is not None,
           describe="an error")
     check("the fix needs a choice", lambda: refused("ApplyFix", "ss", ID, ""), lambda got: got is not None, describe="an error")
+    # plasmashell only tells the mode it replaces while it changes it: without a place to keep it, the panel is put back.
+    state = os.environ["XDG_STATE_HOME"]
+    os.makedirs(state, exist_ok=True)
+    os.chmod(state, 0o500)
+    check("a fix that nothing could undo is refused", lambda: refused("ApplyFix", "ss", ID, "autohide"), lambda got: got is not None,
+          describe="an error", timeout=0, hold=0)
+    os.chmod(state, 0o700)
+    check("and the panel stays always visible, with nothing to undo", lambda: (hiding(), entry("ok", "undoable")),
+          ("none", {"ok": False, "undoable": False}))
     method("ApplyFix", "ss", ID, "autohide")
     check("the fix hides it automatically", hiding, "autohide")
     check("the entry shows the new mode and the one before", lambda: entry("ok", "current", "undoable", "previous"),

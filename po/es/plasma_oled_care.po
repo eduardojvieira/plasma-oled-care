@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma-oled-care\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 13:21-0300\n"
+"POT-Creation-Date: 2026-12-18 15:59-0300\n"
 "PO-Revision-Date: 2026-12-18 15:00-0300\n"
 "Last-Translator: eduardojvieira "
 "<11748124+eduardojvieira@users.noreply.github.com>\n"
@@ -523,35 +523,44 @@ msgstr "Encendida desde la última vez que estuvo 10 minutos apagada"
 #: src/ctl/main.cpp:193
 #, kde-format
 msgid ""
+"Many OLED panels even out their wear while they stay off. To turn off every "
+"screen now: %1"
+msgstr ""
+"Muchos paneles OLED igualan su desgaste mientras están apagados. Para apagar "
+"todas las pantallas ahora: %1"
+
+#: src/ctl/main.cpp:194
+#, kde-format
+msgid ""
 "Many OLED panels even out their wear while they stay off. To turn off the "
 "screen now: %1"
 msgstr ""
 "Muchos paneles OLED igualan su desgaste mientras están apagados. Para apagar "
 "la pantalla ahora: %1"
 
-#: src/ctl/main.cpp:195
+#: src/ctl/main.cpp:196
 #, kde-format
 msgctxt "id: what: how it is"
 msgid "%1: %2: %3"
 msgstr "%1: %2: %3"
 
-#: src/ctl/main.cpp:197
+#: src/ctl/main.cpp:198
 #, kde-format
 msgid "Before the fix: %1. To undo it: oledcarectl undo %2"
 msgstr "Antes del arreglo: %1. Para deshacerlo: oledcarectl undo %2"
 
-#: src/ctl/main.cpp:199
+#: src/ctl/main.cpp:200
 #, kde-format
 msgid "It was changed after the fix, so it cannot be undone from here."
 msgstr ""
 "Se cambió después del arreglo, así que no se puede deshacer desde aquí."
 
-#: src/ctl/main.cpp:208
+#: src/ctl/main.cpp:209
 #, kde-format
 msgid "The service refused: %1"
 msgstr "El servicio lo ha rechazado: %1"
 
-#: src/ctl/main.cpp:215
+#: src/ctl/main.cpp:216
 #, kde-format
 msgid ""
 "The screens are back to normal. To protect them again: oledcarectl resume"
@@ -559,17 +568,17 @@ msgstr ""
 "Las pantallas han vuelto a la normalidad. Para volver a protegerlas: "
 "oledcarectl resume"
 
-#: src/ctl/main.cpp:220
+#: src/ctl/main.cpp:221
 #, kde-format
 msgid "Could not write kwinrc."
 msgstr "No se ha podido escribir kwinrc."
 
-#: src/ctl/main.cpp:222
+#: src/ctl/main.cpp:223
 #, kde-format
 msgid "The screens are back to normal."
 msgstr "Las pantallas han vuelto a la normalidad."
 
-#: src/ctl/main.cpp:238
+#: src/ctl/main.cpp:239
 #, kde-format
 msgid ""
 "Controls the protection of OLED displays.\n"
@@ -608,37 +617,37 @@ msgstr ""
 "  undo <id>                                 Devuelve lo que había antes de "
 "un arreglo"
 
-#: src/ctl/main.cpp:250
+#: src/ctl/main.cpp:251
 #, kde-format
 msgid "One of those above."
 msgstr "Una de las de arriba."
 
-#: src/ctl/main.cpp:251
+#: src/ctl/main.cpp:252
 #, kde-format
 msgid "Those of the command."
 msgstr "Los de la orden."
 
-#: src/ctl/main.cpp:277
+#: src/ctl/main.cpp:278
 #, kde-format
 msgid "\"%1\" is not a time. Use for example 90s, 15m or 1h."
 msgstr "«%1» no es un tiempo. Usa por ejemplo 90s, 15m o 1h."
 
-#: src/ctl/main.cpp:281
+#: src/ctl/main.cpp:282
 #, kde-format
 msgid "A command is missing."
 msgstr "Falta una orden."
 
-#: src/ctl/main.cpp:281
+#: src/ctl/main.cpp:282
 #, kde-format
 msgid "Not a command, or with the wrong arguments: %1"
 msgstr "No es una orden, o sus argumentos no son correctos: %1"
 
-#: src/ctl/main.cpp:284
+#: src/ctl/main.cpp:285
 #, kde-format
 msgid "\"%1\" is not a type. Use oled, lcd or auto."
 msgstr "«%1» no es un tipo. Usa oled, lcd o auto."
 
-#: src/ctl/main.cpp:287
+#: src/ctl/main.cpp:288
 #, kde-format
 msgid ""
 "The service is not running: nothing is protected. To start it: systemctl --"
@@ -647,38 +656,38 @@ msgstr ""
 "El servicio no está en marcha: no hay nada protegido. Para iniciarlo: "
 "systemctl --user start oledcared"
 
-#: src/ctl/main.cpp:308 src/ctl/main.cpp:315
+#: src/ctl/main.cpp:309 src/ctl/main.cpp:316
 #, kde-format
 msgid "The service does not answer: %1"
 msgstr "El servicio no responde: %1"
 
-#: src/ctl/main.cpp:323
+#: src/ctl/main.cpp:324
 #, kde-format
 msgid "There is no display \"%1\". See: oledcarectl status"
 msgstr "No hay ninguna pantalla «%1». Consulta: oledcarectl status"
 
-#: src/ctl/main.cpp:326
+#: src/ctl/main.cpp:327
 #, kde-format
 msgid "Protection: %1"
 msgstr "Protección: %1"
 
-#: src/ctl/main.cpp:327
+#: src/ctl/main.cpp:328
 #, kde-format
 msgid "Effect: %1"
 msgstr "Efecto: %1"
 
-#: src/daemon/daemon.cpp:152
+#: src/daemon/daemon.cpp:153
 #, kde-format
 msgid "This display seems to be OLED, so it is being protected. Is that right?"
 msgstr ""
 "Parece que esta pantalla es OLED, así que se está protegiendo. ¿Es correcto?"
 
-#: src/daemon/daemon.cpp:155
+#: src/daemon/daemon.cpp:156
 #, kde-format
 msgid "Yes, it is OLED"
 msgstr "Sí, es OLED"
 
-#: src/daemon/daemon.cpp:158
+#: src/daemon/daemon.cpp:159
 #, kde-format
 msgid "No, it is not"
 msgstr "No, no lo es"
@@ -875,42 +884,47 @@ msgstr ""
 msgid "On since it last rested:"
 msgstr "Encendida desde el último descanso:"
 
-#: src/kcm/ui/AuditPage.qml:105
+#: src/kcm/ui/AuditPage.qml:106
+#, kde-format
+msgid "Turn Off All Screens"
+msgstr "Apagar todas las pantallas"
+
+#: src/kcm/ui/AuditPage.qml:106
 #, kde-format
 msgid "Turn Off Screen"
 msgstr "Apagar la pantalla"
 
-#: src/kcm/ui/AuditPage.qml:117
+#: src/kcm/ui/AuditPage.qml:118
 #, kde-format
 msgid ""
 "Nothing changes until you press its button, and every change can be undone."
 msgstr ""
 "Nada cambia hasta que pulses su botón, y cada cambio se puede deshacer."
 
-#: src/kcm/ui/AuditPage.qml:169
+#: src/kcm/ui/AuditPage.qml:170
 #, kde-format
 msgctxt "@label current value"
 msgid "Now:"
 msgstr "Ahora:"
 
-#: src/kcm/ui/AuditPage.qml:185
+#: src/kcm/ui/AuditPage.qml:186
 #, kde-format
 msgctxt "@label proposed value"
 msgid "Proposed:"
 msgstr "Propuesto:"
 
-#: src/kcm/ui/AuditPage.qml:199
+#: src/kcm/ui/AuditPage.qml:200
 #, kde-format
 msgctxt "@label value before the fix"
 msgid "Before:"
 msgstr "Antes:"
 
-#: src/kcm/ui/AuditPage.qml:209
+#: src/kcm/ui/AuditPage.qml:210
 #, kde-format
 msgid "It was changed afterwards, so it cannot be undone from here."
 msgstr "Se cambió después, así que no se puede deshacer desde aquí."
 
-#: src/kcm/ui/AuditPage.qml:231
+#: src/kcm/ui/AuditPage.qml:232
 #, kde-format
 msgid "Undo"
 msgstr "Deshacer"

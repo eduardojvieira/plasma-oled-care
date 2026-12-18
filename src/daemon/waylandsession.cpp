@@ -65,7 +65,7 @@ struct WaylandSession::Listeners {
             }
             wl_output_destroy(removed.output);
             session(data)->announce();
-            session(data)->updateScreenOn();
+            Q_EMIT session(data)->powerChanged();
         }
     }
 
@@ -74,9 +74,10 @@ struct WaylandSession::Listeners {
         for (Output &output : session(data)->m_outputs) {
             if (output.dpms == dpms) {
                 output.on = mode == ORG_KDE_KWIN_DPMS_MODE_ON;
+                qCDebug(OLEDCARE) << output.name << "is" << (output.on ? "on" : "off");
             }
         }
-        session(data)->updateScreenOn();
+        Q_EMIT session(data)->powerChanged();
     }
 
     static void outputName(void *data, wl_output *output, const char *name)
@@ -243,18 +244,11 @@ void WaylandSession::watchPower(Output &output)
     }
 }
 
-void WaylandSession::updateScreenOn()
+bool WaylandSession::isOn(const QStringList &connectors) const
 {
-    const bool on = m_outputs.isEmpty() || std::ranges::any_of(m_outputs, &Output::on);
-    if (on != std::exchange(m_screenOn, on)) {
-        qCDebug(OLEDCARE) << "The screens are" << (on ? "on" : "off");
-        Q_EMIT screenOnChanged(on);
-    }
-}
-
-bool WaylandSession::isScreenOn() const
-{
-    return m_screenOn;
+    return std::ranges::any_of(m_outputs, [&connectors](const Output &output) {
+        return output.on && connectors.contains(output.name);
+    });
 }
 
 bool WaylandSession::turnScreensOff()

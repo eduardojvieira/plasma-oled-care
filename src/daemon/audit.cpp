@@ -24,6 +24,7 @@
 #include <QJsonObject>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QTimer>
 
 #include <algorithm>
 #include <cmath>
@@ -44,16 +45,19 @@ constexpr qint64 s_day = 24 * 3600;
 constexpr int s_brightest = 80; // Percent, on average.
 constexpr int s_longestScreenOff = 600; // Seconds until PowerDevil turns off the screen.
 constexpr int s_proposedScreenOff = 300;
+constexpr auto s_schemeTimeout = 20s; // Less than the 25 s that a caller waits on D-Bus.
 constexpr double s_lightest = 0.18; // Relative luminance of a background, CIE L* 50: above it, a color scheme is light.
 
 const QString s_nothingToFix = u"There is nothing to fix"_s;
 const QString s_nothingToUndo = u"There is nothing to undo"_s;
+const QString s_notKept = u"Could not keep what to undo, so nothing was changed"_s;
 const QString s_changedSince = u"It was changed after the fix, so it is left as it is"_s;
 const QString s_whenIdle = u"TurnOffDisplayWhenIdle"_s;
 const QString s_idleTimeout = u"TurnOffDisplayIdleTimeoutSec"_s;
 const QStringList s_hiding = {u"autohide"_s, u"dodgewindows"_s}; // Those that hide the panel.
 const QString s_brightnessService = u"org.kde.ScreenBrightness"_s;
-const QString s_display = u"/org/kde/ScreenBrightness/display0"_s;
+const QString s_brightnessPath = u"/org/kde/ScreenBrightness"_s;
+const QString s_brightnessInterface = u"org.kde.ScreenBrightness"_s;
 const QString s_displayInterface = u"org.kde.ScreenBrightness.Display"_s;
 const QString s_properties = u"org.freedesktop.DBus.Properties"_s;
 
@@ -254,7 +258,6 @@ Auditor::Auditor(WaylandSession &session, QObject *parent)
     : QObject(parent)
     , m_state(KSharedConfig::openStateConfig())
     , m_session(session)
-    , m_screenOn(session.isScreenOn())
     , m_restLook(Clocks::now())
 {
     const KConfigGroup brightness = m_state->group(u"Brightness"_s);
@@ -270,16 +273,25 @@ Auditor::Auditor(WaylandSession &session, QObject *parent)
     if (QDateTime::currentSecsSinceEpoch() - rest.readEntry("SavedAt", qint64(0)) < seconds(s_rest).count()) {
         m_onTime = seconds(rest.readEntry("OnSeconds", qint64(0)));
     }
-    connect(&m_session, &WaylandSession::screenOnChanged, this, &Auditor::onScreenOn);
+    connect(&m_session, &WaylandSession::powerChanged, this, &Auditor::updateScreenOn);
 
     // Only its changes wake the daemon: RN2.
     m_brightnessService.setConnection(QDBusConnection::sessionBus());
     m_brightnessService.addWatchedService(s_brightnessService);
-    connect(&m_brightnessService, &QDBusServiceWatcher::serviceOwnerChanged, this, [this](const QString &, const QString &, const QString &owner) {
-        owner.isEmpty() ? setBrightness(std::nullopt) : askBrightness();
-    });
-    QDBusConnection::sessionBus()
-        .connect(s_brightnessService, s_display, s_properties, u"PropertiesChanged"_s, this, SLOT(onBrightnessChanged(QString, QVariantMap, QStringList)));
+    connect(&m_brightnessService, &QDBusServiceWatcher::serviceOwnerChanged, this, &Auditor::askBrightness);
+    for (const QString &change : {u"DisplayAdded"_s, u"DisplayRemoved"_s}) {
+        QDBusConnection::sessionBus().connect(s_brightnessService, s_brightnessPath, s_brightnessInterface, change, this, SLOT(askBrightness()));
+    }
+}
+
+void Auditor::setDisplays(const QStringList &oled, qsizetype connected)
+{
+    if (oled == m_oled && connected == m_connected) {
+        return;
+    }
+    m_oled = oled;
+    m_connected = connected;
+    updateScreenOn();
     askBrightness();
 }
 
@@ -301,14 +313,14 @@ void Auditor::save()
     openStretch();
 }
 
-void Auditor::review(const QStringList &oled, const std::function<void(const Entries &)> &done)
+void Auditor::review(const std::function<void(const Entries &)> &done)
 {
     const Entries first = screenOff();
-    const Entries last = {darkTheme(), brightness(), rest()};
-    if (oled.isEmpty()) {
-        done(first + last);
+    if (m_oled.isEmpty()) {
+        done(first + Entries{darkTheme()});
         return;
     }
+    const Entries last = {darkTheme(), brightness(), rest()};
     const QString script =
         uR"(
 const connectors = %1;
@@ -320,7 +332,7 @@ for (const panel of panels()) {
     }
 }
 print(JSON.stringify(found));
-)"_s.arg(json(QJsonArray::fromStringList(oled)));
+)"_s.arg(json(QJsonArray::fromStringList(m_oled)));
     evaluate(this, script, [this, first, last, done](const QString &output, const QString &error) {
         if (!error.isEmpty()) {
             qCDebug(OLEDCARE) << "Could not ask plasmashell for its panels:" << error;
@@ -329,18 +341,22 @@ print(JSON.stringify(found));
     });
 }
 
-void Auditor::applyFix(const QString &id, const QString &choice, const QStringList &oled, const Done &done)
+void Auditor::applyFix(const QString &id, const QString &choice, const Done &done)
 {
     const QString check = id.section(u'/', 0, 0);
     const QString target = id.section(u'/', 1);
     if (check == "screen-off"_L1 && profiles().contains(target)) {
         fixScreenOff(id, target, choice, done);
     } else if (check == "panel-autohide"_L1) {
-        fixPanel(id, target, choice, oled, done);
+        fixPanel(id, target, choice, done);
     } else if (id == "dark-theme"_L1) {
         fixTheme(choice, done);
     } else if (id == "panel-rest"_L1) {
-        done(!choice.isEmpty() ? u"This fix has no choices"_s : m_session.turnScreensOff() ? QString() : u"KWin does not offer to turn off the screen"_s);
+        // KWin turns off every screen together, so the entry says when there are others: see rest().
+        done(!choice.isEmpty()                ? u"This fix has no choices"_s
+                 : m_oled.isEmpty()           ? u"There is no OLED display"_s
+                 : m_session.turnScreensOff() ? QString()
+                                              : u"KWin does not offer to turn off the screen"_s);
     } else if (id == "brightness"_L1) {
         done(u"The brightness is only advice: there is nothing to apply"_s);
     } else {
@@ -375,12 +391,29 @@ std::optional<Auditor::Fix> Auditor::fixOf(const QString &id) const
     return Fix{fix[u"previous"_s].toVariant(), fix[u"applied"_s].toVariant()};
 }
 
-void Auditor::remember(const QString &id, const QVariant &previous, const QVariant &applied)
+bool Auditor::remember(const QString &id, const QVariant &previous, const QVariant &applied)
 {
+    const std::optional<Fix> before = fixOf(id);
     const QJsonObject fix = {{u"previous"_s, QJsonValue::fromVariant(previous)}, {u"applied"_s, QJsonValue::fromVariant(applied)}};
     m_state->group(u"Fixes"_s).writeEntry(id, QString::fromUtf8(QJsonDocument(fix).toJson(QJsonDocument::Compact)));
+    if (!m_state->sync()) {
+        qCWarning(OLEDCARE) << "Could not keep what the fix" << id << "replaces";
+        restore(id, before); // Or a later sync would keep a fix that was never applied.
+        return false;
+    }
+    return true;
+}
+
+void Auditor::restore(const QString &id, const std::optional<Fix> &fix)
+{
+    KConfigGroup fixes = m_state->group(u"Fixes"_s);
+    if (fix) {
+        const QJsonObject kept = {{u"previous"_s, QJsonValue::fromVariant(fix->previous)}, {u"applied"_s, QJsonValue::fromVariant(fix->applied)}};
+        fixes.writeEntry(id, QString::fromUtf8(QJsonDocument(kept).toJson(QJsonDocument::Compact)));
+    } else {
+        fixes.deleteEntry(id);
+    }
     m_state->sync();
-    qCInfo(OLEDCARE) << "Applied the fix" << id;
 }
 
 void Auditor::forget(const QString &id)
@@ -431,11 +464,18 @@ void Auditor::fixScreenOff(const QString &id, const QString &profile, const QStr
         done(choice.isEmpty() ? s_nothingToFix : u"This fix has no choices"_s);
         return;
     }
+    // What to undo is kept first: a fix that nothing can undo must never stay applied.
+    const std::optional<Fix> kept = fixOf(id);
+    if (!remember(id, before, after)) {
+        done(s_notKept);
+        return;
+    }
     if (!writeScreenOffKeys(user, profile, after)) {
+        restore(id, kept);
         done(u"Could not write powerdevilrc"_s);
         return;
     }
-    remember(id, before, after);
+    qCInfo(OLEDCARE) << "Applied the fix" << id;
     refreshPowerDevil();
     done({});
 }
@@ -473,7 +513,7 @@ Auditor::Entries Auditor::panels(const QString &found) const
     return entries;
 }
 
-void Auditor::fixPanel(const QString &id, const QString &panel, const QString &choice, const QStringList &oled, const Done &done)
+void Auditor::fixPanel(const QString &id, const QString &panel, const QString &choice, const Done &done)
 {
     bool number = false;
     const int containment = panel.toInt(&number);
@@ -493,14 +533,22 @@ if (panel && %3.some(name => screenForConnector(name) >= 0 && screenForConnector
     print(before);
 }
 )"_s.arg(containment)
-            .arg(json(choice), json(QJsonArray::fromStringList(oled)));
+            .arg(json(choice), json(QJsonArray::fromStringList(m_oled)));
     evaluate(this, script, [this, id, choice, done](const QString &before, const QString &error) {
         if (!error.isEmpty() || before.isEmpty() || s_hiding.contains(before)) {
             done(!error.isEmpty() ? error : before.isEmpty() ? u"There is no such panel on an OLED display"_s : s_nothingToFix);
             return;
         }
-        remember(id, before, choice);
-        done({});
+        if (remember(id, before, choice)) {
+            qCInfo(OLEDCARE) << "Applied the fix" << id;
+            done({});
+            return;
+        }
+        // plasmashell only tells what there was while it changes it: so it is put back.
+        const QString back = u"const panel = panelById(%1); if (panel && hidingOf(panel) === %2) { panel.hiding = %3; }"_s;
+        evaluate(this, back.arg(id.section(u'/', 1).toInt()).arg(json(choice), json(before)), [done](const QString &, const QString &) {
+            done(s_notKept);
+        });
     });
 }
 
@@ -566,9 +614,16 @@ void Auditor::fixTheme(const QString &choice, const Done &done)
         done(!choice.isEmpty() ? u"This fix has no choices"_s : entry[u"ok"_s].toBool() ? s_nothingToFix : u"There is no dark color scheme"_s);
         return;
     }
-    applyScheme(proposed, [this, before = entry[u"current"_s].toString(), proposed, done](const QString &error) {
+    const std::optional<Fix> kept = fixOf(u"dark-theme"_s);
+    if (!remember(u"dark-theme"_s, entry[u"current"_s].toString(), proposed)) {
+        done(s_notKept);
+        return;
+    }
+    applyScheme(proposed, [this, kept, done](const QString &error) {
         if (error.isEmpty()) {
-            remember(u"dark-theme"_s, before, proposed);
+            qCInfo(OLEDCARE) << "Applied the fix" << "dark-theme";
+        } else {
+            restore(u"dark-theme"_s, kept);
         }
         done(error);
     });
@@ -612,6 +667,12 @@ void Auditor::applyScheme(const QString &scheme, const std::function<void(const 
         done({});
     });
     process->start(u"plasma-apply-colorscheme"_s, {scheme});
+    // One that hangs would leave the caller without an answer, and itself running for good.
+    const int timeout = qEnvironmentVariableIntValue("OLEDCARE_SCHEME_TIMEOUT_MS");
+    QTimer::singleShot(timeout > 0 ? milliseconds(timeout) : milliseconds(s_schemeTimeout), process, [process] {
+        qCWarning(OLEDCARE) << "plasma-apply-colorscheme does not end: killing it";
+        process->kill(); // Then it finishes, as crashed.
+    });
 }
 
 // ---- brightness ----
@@ -640,21 +701,84 @@ QVariantMap Auditor::brightness()
     return entry;
 }
 
+// PowerDevil tells whether each of its displays is built in, not its connector. So the OLED one is the built-in one if
+// that is OLED, or the only one there is. With more to choose from, nobody can tell, and no brightness is better than
+// that of another screen.
 void Auditor::askBrightness()
 {
-    QDBusMessage message = QDBusMessage::createMethodCall(s_brightnessService, s_display, s_properties, u"GetAll"_s);
-    message << s_displayInterface;
-    message.setAutoStartService(false);
-    const auto watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *watcher) {
+    const int ask = ++m_brightnessAsk;
+    if (m_oled.isEmpty()) {
+        watchDisplay({}, {});
+        return;
+    }
+    const auto call = [this](const QString &path, const QString &method, const QVariantList &arguments) {
+        QDBusMessage message = QDBusMessage::createMethodCall(s_brightnessService, path, s_properties, method);
+        message.setArguments(arguments);
+        message.setAutoStartService(false);
+        return new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
+    };
+    const auto names = call(s_brightnessPath, u"Get"_s, {s_brightnessInterface, u"DisplaysDBusNames"_s});
+    connect(names, &QDBusPendingCallWatcher::finished, this, [this, ask, call](QDBusPendingCallWatcher *watcher) {
         watcher->deleteLater();
-        const QDBusPendingReply<QVariantMap> reply = *watcher;
-        if (reply.isError()) {
-            setBrightness(std::nullopt);
+        const QDBusPendingReply<QDBusVariant> reply = *watcher;
+        const QStringList displays = reply.isError() ? QStringList() : reply.value().variant().toStringList();
+        if (ask != m_brightnessAsk) {
             return;
         }
-        onBrightnessChanged(s_displayInterface, reply.value(), {});
+        if (displays.isEmpty()) {
+            watchDisplay({}, {});
+            return;
+        }
+        const auto found = std::make_shared<QMap<QString, QVariantMap>>();
+        const auto pending = std::make_shared<qsizetype>(displays.size());
+        for (const QString &display : displays) {
+            const QString path = s_brightnessPath + u'/' + display;
+            connect(call(path, u"GetAll"_s, {s_displayInterface}), &QDBusPendingCallWatcher::finished, this, [=, this](QDBusPendingCallWatcher *watcher) {
+                watcher->deleteLater();
+                const QDBusPendingReply<QVariantMap> reply = *watcher;
+                if (!reply.isError()) {
+                    found->insert(path, reply.value());
+                }
+                if (--*pending > 0 || ask != m_brightnessAsk) {
+                    return;
+                }
+                const bool builtIn = std::ranges::any_of(m_oled, [](const QString &connector) {
+                    return connector.startsWith("eDP"_L1) || connector.startsWith("LVDS"_L1) || connector.startsWith("DSI"_L1);
+                });
+                QStringList candidates;
+                for (const auto &[candidate, properties] : found->asKeyValueRange()) {
+                    if (builtIn ? properties.value(u"IsInternal"_s).toBool() : m_connected == 1) {
+                        candidates += candidate;
+                    }
+                }
+                candidates.size() == 1 ? watchDisplay(candidates.constFirst(), found->value(candidates.constFirst())) : watchDisplay({}, {});
+            });
+        }
     });
+}
+
+void Auditor::watchDisplay(const QString &path, const QVariantMap &properties)
+{
+    if (path != m_display) {
+        const auto change = [this](const QString &display, auto method) {
+            if (!display.isEmpty()) {
+                (QDBusConnection::sessionBus().*method)(s_brightnessService,
+                                                        display,
+                                                        s_properties,
+                                                        u"PropertiesChanged"_s,
+                                                        this,
+                                                        SLOT(onBrightnessChanged(QString, QVariantMap, QStringList)));
+            }
+        };
+        using Method = bool (QDBusConnection::*)(const QString &, const QString &, const QString &, const QString &, QObject *, const char *);
+        change(m_display, Method(&QDBusConnection::disconnect));
+        change(path, Method(&QDBusConnection::connect));
+        m_display = path;
+        qCDebug(OLEDCARE) << "The brightness of the OLED display is that of" << (path.isEmpty() ? u"none"_s : path);
+    }
+    m_rawBrightness = 0;
+    m_maxBrightness = 0;
+    onBrightnessChanged(s_displayInterface, properties, {}); // Without a display there is no maximum, so no brightness.
 }
 
 void Auditor::onBrightnessChanged(const QString &interface, const QVariantMap &changed, const QStringList &)
@@ -703,6 +827,14 @@ void Auditor::closeStretch()
 
 // ---- panel-rest ----
 
+void Auditor::updateScreenOn()
+{
+    const bool on = m_session.isOn(m_oled);
+    if (on != m_screenOn) {
+        onScreenOn(on);
+    }
+}
+
 void Auditor::onScreenOn(bool on)
 {
     advanceRest();
@@ -732,5 +864,7 @@ void Auditor::advanceRest()
 QVariantMap Auditor::rest()
 {
     advanceRest();
-    return entryOf(u"panel-rest"_s, QString(), m_onTime <= s_longestOn, qint64(duration_cast<seconds>(m_onTime).count()));
+    QVariantMap entry = entryOf(u"panel-rest"_s, QString(), m_onTime <= s_longestOn, qint64(duration_cast<seconds>(m_onTime).count()));
+    entry[u"everyScreen"_s] = m_connected > 1; // What its fix turns off, besides the OLED display.
+    return entry;
 }

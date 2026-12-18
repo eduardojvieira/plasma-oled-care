@@ -2,7 +2,8 @@
 # SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""Plays the part of PowerDevil that tells the brightness of the screen: org.kde.ScreenBrightness, with one display.
+"""Plays the part of PowerDevil that tells the brightness of the screen: org.kde.ScreenBrightness, with one display, which
+it lists in DisplaysDBusNames and says is built in.
 
 Like PowerDevil 6.8, it announces each change with PropertiesChanged on the object of the display. It counts how many
 times it is asked, so that a test can tell whether someone polls. Run it through daemon.FakeBrightness.
@@ -16,8 +17,14 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib
 
 NAME = "org.kde.ScreenBrightness"
-PATH = "/org/kde/ScreenBrightness/display0"
+ROOT = "/org/kde/ScreenBrightness"
+PATH = ROOT + "/display0"
 DISPLAY = "org.kde.ScreenBrightness.Display"
+ROOT_XML = f"""<node>
+  <interface name="{NAME}">
+    <property name="DisplaysDBusNames" type="as" access="read"/>
+  </interface>
+</node>"""
 XML = f"""<node>
   <interface name="{DISPLAY}">
     <property name="Label" type="s" access="read"/>
@@ -38,7 +45,8 @@ questions = 0
 
 
 def value(name):
-    return {"Label": GLib.Variant("s", "Built-in Screen"), "IsInternal": GLib.Variant("b", True),
+    return {"DisplaysDBusNames": GLib.Variant("as", ["display0"]),
+            "Label": GLib.Variant("s", "Built-in Screen"), "IsInternal": GLib.Variant("b", True),
             "MaxBrightness": GLib.Variant("i", maximum), "Brightness": GLib.Variant("i", brightness)}[name]
 
 
@@ -63,6 +71,7 @@ def get(_connection, _sender, _path, _interface, name):
 def acquired(connection, _name):
     for interface in Gio.DBusNodeInfo.new_for_xml(XML).interfaces:
         connection.register_object(PATH, interface, call, get, None)
+    connection.register_object(ROOT, Gio.DBusNodeInfo.new_for_xml(ROOT_XML).interfaces[0], None, get, None)
 
 
 Gio.bus_own_name(Gio.BusType.SESSION, NAME, Gio.BusNameOwnerFlags.NONE, acquired, None, lambda *_: sys.exit("No name"))

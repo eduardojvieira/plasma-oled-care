@@ -7,6 +7,9 @@ what ApplyFix says, and UndoFix puts back exactly what there was, also after a r
 
 PowerDevil and its brightness are fakes: the real one needs the system bus. The daemon runs without memory that is writable
 and executable, as under its unit, and with clocks that the test moves forward: see fixtures/movedclock.c.
+
+With the argument "displays" and OUTPUTS=2, it checks instead that the brightness and the rest are those of the OLED
+display, whatever another screen does.
 """
 import atexit
 import os
@@ -20,7 +23,7 @@ import harness
 from daemon import (POWER, Daemon, FakeBrightness, FakePowerDevil, audit, connect_monitor, ctl, method, program, settings)
 from fake_input import FakeInput
 from harness import GLib, check
-from wayland_client import WaylandClient, uint
+from wayland_client import Dpms
 
 harness.sandbox()
 harness.require_tools("kwriteconfig6", "kreadconfig6", "plasma-apply-colorscheme")
@@ -41,8 +44,8 @@ os.execv(sys.argv[1], sys.argv[1:])
 WX = "import mmap; mmap.mmap(-1, 4096, prot=mmap.PROT_READ | mmap.PROT_WRITE | mmap.PROT_EXEC)"
 
 
-def start():
-    daemon = Daemon(*WITHOUT_WX, program("oledcared"), LD_PRELOAD=MOVED_CLOCK, OLEDCARE_MOVED_CLOCK=CLOCK)
+def start(**environment):
+    daemon = Daemon(*WITHOUT_WX, program("oledcared"), LD_PRELOAD=MOVED_CLOCK, OLEDCARE_MOVED_CLOCK=CLOCK, **environment)
     atexit.register(daemon.__exit__)  # Also when a check raises.
     return daemon
 
@@ -100,6 +103,27 @@ def entry(id, *keys):
     return found if not keys else found.get(keys[0]) if len(keys) == 1 else {key: found.get(key) for key in keys}
 
 
+def lock_state(locked):
+    """Whether the daemon can keep its state: without it, it cannot keep what a fix replaces."""
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    os.chmod(os.path.dirname(STATE), 0o500 if locked else 0o700)
+    if os.path.exists(STATE):
+        os.chmod(STATE, 0o400 if locked else 0o600)
+
+
+def alive(pid_file):
+    try:
+        with open(pid_file) as file:
+            return os.path.exists(f"/proc/{int(file.read())}")
+    except FileNotFoundError:
+        return None  # It never ran.
+
+
+def screen(connector, action):
+    """Connects or disconnects an output of KWin, as plugging a monitor or closing the lid does."""
+    subprocess.run(["kscreen-doctor", f"output.{connector}.{action}"], check=True, stdout=subprocess.DEVNULL, timeout=30)
+
+
 def between(low, high):
     return lambda got: low <= got < high
 
@@ -135,24 +159,6 @@ def wakeups(pid):
     return total
 
 
-class Dpms(WaylandClient):
-    """What KWin says of the power of its output, through org_kde_kwin_dpms."""
-
-    def __init__(self):
-        super().__init__()
-        output, manager = self.bind("wl_output", 1), self.bind("org_kde_kwin_dpms_manager", 1)
-        self._dpms, self._mode = self.new_id(), None
-        self.send(manager, 0, uint(self._dpms, output))
-        self.mode()
-
-    def mode(self):
-        """0 on, 3 off."""
-        for target, opcode, payload in self.roundtrip():
-            if target == self._dpms and opcode == 1:
-                self._mode = struct.unpack("=I", payload)[0]
-        return self._mode
-
-
 connect_monitor("Virtual-0", "oled-declared-atna60hu02")
 settings("Guard", GuardEnabled="false")  # Its timers would fire each time the clock moves.
 settings("Effect", ShiftEnabled="false")  # Nor wake the daemon while it is measured.
@@ -170,6 +176,53 @@ check("with it, it cannot", lambda: subprocess.run([*WITHOUT_WX, sys.executable,
 write("powerdevilrc", ["AC", "Display"], TurnOffDisplayWhenIdle="false")
 write("kdeglobals", ["General"], ColorScheme="OledTestPaper")
 dpms = Dpms()
+
+if "displays" in sys.argv[1:]:
+    harness.require_tools("kscreen-doctor")
+    connect_monitor("Virtual-1", "lcd-undeclared-dell")
+    ON, OFF = 0, 3
+    with FakeBrightness(90) as brightness:
+        daemon = start()
+        check("with an OLED display, its brightness and its rest are reviewed", lambda: sorted(audit()),
+              ["brightness", "dark-theme", "panel-rest", "screen-off/AC"])
+        check("PowerDevil does not say which screen its brightness is of, and with two nobody can tell",
+              lambda: entry("brightness", "available", "current"), {"available": False, "current": -1})
+        move_clock(awake=12 * HOUR)
+        check("12 h without rest are too many, and its fix says that it turns off every screen",
+              lambda: entry("panel-rest", "ok", "everyScreen"), {"ok": False, "everyScreen": True})
+        method("ApplyFix", "ss", "panel-rest", "")
+        check("KWin turns them off together", dpms.modes, {"Virtual-0": OFF, "Virtual-1": OFF})
+        FakeInput().move(500, 300)
+        check("until the pointer moves", dpms.modes, {"Virtual-0": ON, "Virtual-1": ON})
+        check("a moment off is no rest", lambda: entry("panel-rest", "ok"), False)
+
+        # As with the lid of a laptop closed: the OLED display is gone, and the other screen stays on.
+        screen("Virtual-0", "disable")
+        check("without the OLED display, neither is reviewed", lambda: sorted(audit()), ["dark-theme", "screen-off/AC"])
+        move_clock(awake=6 * HOUR)
+        screen("Virtual-0", "enable")
+        check("it rested while the other screen was on", lambda: entry("panel-rest", "current", "ok"),
+              lambda got: got and got["ok"] and 0 <= got["current"] < 5 * MINUTE, describe="less than 5 min, ok")
+        screen("Virtual-1", "disable")
+        check("alone, the brightness that PowerDevil gives is its own", lambda: entry("brightness", "available", "current"),
+              {"available": True, "current": 90})
+        move_clock(awake=9 * HOUR)
+        check("and the time on is its own too", lambda: entry("panel-rest", "current", "ok", "everyScreen"),
+              lambda got: not got["ok"] and not got["everyScreen"] and 9 * HOUR <= got["current"] < 9 * HOUR + 5 * MINUTE,
+              describe="9 h, not ok")
+        screen("Virtual-1", "enable")
+        check("both on again", dpms.modes, {"Virtual-0": ON, "Virtual-1": ON})
+
+        code, output = ctl("set-type", "Virtual-0", "lcd")
+        check("the user says that it is not OLED", lambda: code, 0, timeout=0, hold=0)
+        check("nor when the user says that it is not OLED", lambda: sorted(audit()), ["dark-theme", "screen-off/AC"])
+        check("and there is nothing to turn off", lambda: refused("ApplyFix", "ss", "panel-rest", ""), lambda got: got is not None,
+              describe="an error")
+        check("so every screen stays on", dpms.modes, {"Virtual-0": ON, "Virtual-1": ON})
+        daemon.__exit__()
+    dpms.close()
+    harness.finish()
+
 with FakePowerDevil() as powerdevil, FakeBrightness(90) as brightness:
     daemon = start()
     check("the daemon runs without writable and executable memory", lambda: daemon.process.poll(), None, timeout=0)
@@ -201,6 +254,17 @@ with FakePowerDevil() as powerdevil, FakeBrightness(90) as brightness:
     pid, start_wakeups = daemon.process.pid, wakeups(daemon.process.pid)
     time.sleep(10)
     check("after the audit, the daemon sleeps for 10 s", lambda: wakeups(pid) - start_wakeups, 0, timeout=0, hold=0)
+
+    # ---- a fix that nothing could undo is not applied ----
+    lock_state(True)
+    check("without a place to keep what it replaces, a fix is refused", lambda: refused("ApplyFix", "ss", "screen-off/AC", ""),
+          lambda got: got is not None, describe="an error")
+    check("the one of the color scheme too", lambda: refused("ApplyFix", "ss", "dark-theme", ""), lambda got: got is not None,
+          describe="an error")
+    check("and they change no file nor ask PowerDevil for anything", lambda: snapshot(powerdevil, brightness, dpms), before)
+    lock_state(False)
+    check("nor is there anything to undo later", lambda: [entry(id, "undoable", "undoBlocked") for id in ("screen-off/AC", "dark-theme")],
+          [{"undoable": False, "undoBlocked": False}] * 2)
 
     # ---- screen-off ----
     check("turning off disabled on AC is not ok", lambda: entry("screen-off/AC", "check", "target", "ok", "current", "proposed",
@@ -297,6 +361,23 @@ with FakePowerDevil() as powerdevil, FakeBrightness(90) as brightness:
           {"ok": True, "undoable": False, "undoBlocked": True})
     check("UndoFix refuses", lambda: refused("UndoFix", "s", "dark-theme"), lambda got: got is not None, describe="an error")
     check("and leaves it", lambda: scheme()[0], "BreezeDark")
+
+    # A plasma-apply-colorscheme that hangs: the caller gets an answer, and it does not stay running.
+    slow, pid_file = os.path.join(harness.sandbox(), "slow"), os.path.join(harness.sandbox(), "slow.pid")
+    os.makedirs(slow)
+    with open(os.path.join(slow, "plasma-apply-colorscheme"), "w") as file:
+        file.write(f"#!/bin/sh\necho $$ > {pid_file}\nexec sleep 300\n")
+    os.chmod(os.path.join(slow, "plasma-apply-colorscheme"), 0o755)
+    write("kdeglobals", ["General"], ColorScheme="OledTestPaper")
+    daemon.__exit__()
+    daemon = start(PATH=f"{slow}:{os.environ['PATH']}", OLEDCARE_SCHEME_TIMEOUT_MS="1500")
+    check("a fix whose program hangs is refused in time", lambda: refused("ApplyFix", "ss", "dark-theme", ""),
+          lambda got: got is not None and "plasma-apply-colorscheme" in got, describe="an error about it", timeout=0, hold=0)
+    check("the program ran, and was ended", lambda: alive(pid_file), False)
+    check("the scheme stays, and the fix that was not applied cannot be undone", lambda: (scheme()[0], entry("dark-theme", "undoable")),
+          ("OledTestPaper", False))
+    daemon.__exit__()
+    daemon = start()
 
     # ---- brightness and panel-rest, with the clock moved forward ----
     first = entry("brightness")

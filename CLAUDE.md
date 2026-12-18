@@ -76,6 +76,7 @@ Comprobado en KWin 6.8.4. Los detalles están en RESEARCH.md.
 - KWin no desenfoca una ventana trasladada sin `WindowForceBlurRole`, y `slidingpopups` y `slide` lo borran al acabar: hay que reponerlo con `windowDataChanged`.
 - Un efecto scripted no puede limpiar al descargarse: las animaciones desaparecen, pero lo puesto con `setData()` se queda en la ventana.
 - `effect.animationEnded` llega a JS siempre con id 0: no dice qué animación terminó.
+- `org_kde_kwin_dpms` apaga todas las salidas juntas aunque se le pida una sola.
 - KWin no pinta las ventanas de otra actividad aunque estén animadas: ahí un fundido no termina nunca.
 - `--no-global-shortcuts` desactiva también los bordes de pantalla: un panel oculto no vuelve con el puntero. `org.kde.kglobalaccel` sigue en el bus, pero KWin no atiende las teclas.
 - kglobalacceld vive dentro de `kwin_wayland`. En `kglobalaccel`, `shortcut(as)` solo responde con el identificador completo de cuatro textos; con dos devuelve una lista vacía.

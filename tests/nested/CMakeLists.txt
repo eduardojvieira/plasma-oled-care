@@ -114,7 +114,9 @@ set_tests_properties(nested.daemon-latency PROPERTIES RUN_SERIAL TRUE)
 # The audit (RF6) moves the clocks of the daemon forward, to see a day go by.
 add_library(movedclock MODULE fixtures/movedclock.c)
 oledcare_add_daemon_test(-audit ENVIRONMENT "OLEDCARE_MOVED_CLOCK_LIBRARY=$<TARGET_FILE:movedclock>")
-set_tests_properties(nested.daemon-audit PROPERTIES TIMEOUT 300)
+oledcare_add_daemon_test(-audit.displays ARGUMENTS displays
+    ENVIRONMENT OUTPUTS=2 "OLEDCARE_MOVED_CLOCK_LIBRARY=$<TARGET_FILE:movedclock>")
+set_tests_properties(nested.daemon-audit nested.daemon-audit.displays PROPERTIES TIMEOUT 300)
 # Its panels, with a real plasmashell.
 oledcare_add_nested_test(plasma.audit
     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-plasma-audit.py

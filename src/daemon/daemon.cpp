@@ -128,6 +128,7 @@ void Daemon::detect()
         qCDebug(OLEDCARE) << name << "is" << display.label << nameOf(display.type) << "according to" << nameOf(display.source);
         m_displays += display;
     }
+    m_auditor.setDisplays(oledOutputs(), m_displays.size());
     update();
     askTypes();
 }
@@ -399,7 +400,7 @@ static Auditor::Done answer(const QDBusMessage &request)
 QList<QVariantMap> Daemon::Audit()
 {
     setDelayedReply(true);
-    m_auditor.review(oledOutputs(), [request = message()](const QList<QVariantMap> &entries) {
+    m_auditor.review([request = message()](const QList<QVariantMap> &entries) {
         QDBusConnection::sessionBus().send(request.createReply(QVariant::fromValue(entries)));
     });
     return {};
@@ -408,7 +409,7 @@ QList<QVariantMap> Daemon::Audit()
 void Daemon::ApplyFix(const QString &id, const QString &choice)
 {
     setDelayedReply(true);
-    m_auditor.applyFix(id, choice, oledOutputs(), answer(message()));
+    m_auditor.applyFix(id, choice, answer(message()));
 }
 
 void Daemon::UndoFix(const QString &id)

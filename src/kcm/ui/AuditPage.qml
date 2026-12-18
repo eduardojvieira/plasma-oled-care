@@ -102,7 +102,8 @@ KCM.SimpleKCM {
                 detail: i18nd(domain, "Many OLED panels even out their wear while they stay off for 10 minutes. This program does not do it for them."),
                 currentLabel: i18nd(domain, "On since it last rested:"),
                 current: duration(entry.current), proposed: "",
-                fixes: [{ choice: "", text: i18nd(domain, "Turn Off Screen") }],
+                // KWin turns off every screen together.
+                fixes: [{ choice: "", text: entry.everyScreen ? i18nd(domain, "Turn Off All Screens") : i18nd(domain, "Turn Off Screen") }],
                 previous: "",
             };
         }
