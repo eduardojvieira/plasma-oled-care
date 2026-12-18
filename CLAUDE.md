@@ -54,6 +54,9 @@ cd tests/nested && SCALE=1.5 EFFECT=../../src/effect ./run-nested.sh ./check-pan
 - Los EDID de prueba no llevan números de serie reales: cámbialos y recalcula las sumas (`tests/unit/edid/README.md`).
 - `check-idle.py` necesita las cabeceras de KWin para compilar el contador; sin ellas se omite.
 - La CI (`.github/workflows/ci.yml`) no tiene GPU: KWin usa llvmpipe y las pruebas corren igual.
+- `accessibility.py` lee la interfaz por AT-SPI. Fija el bus de accesibilidad de la caja y se niega a correr con `DISPLAY` o con otro bus: **nunca lo relajes**, manejaría tus programas reales. La caja no tiene systemd: `a11y.Registry()` arranca `at-spi2-registryd`. Los programas Qt solo publican su árbol con `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`.
+- Las ventanas de la interfaz necesitan `ui.DESKTOP` (`XDG_CURRENT_DESKTOP=KDE`…): sin eso Qt no carga el tema de KDE y pierde colores, fuentes y estilo.
+- Para capturas en otro idioma, el locale tiene que existir (`locale -a`): con uno que falte, nuestras cadenas salen en inglés aunque las de KDE se traduzcan.
 
 ## Lo que no es obvio de KWin
 
@@ -90,6 +93,16 @@ Comprobado en KWin 6.8.4. Los detalles están en RESEARCH.md.
 - Sin `/dev/dri/renderD*`, el backend virtual compone con llvmpipe y **no carga el efecto JS** salvo con `KWIN_EFFECTS_FORCE_ANIMATIONS=1`. Tampoco carga `blur`, salvo que se pida con `loadEffect`.
 - Con GPU, el backend virtual no admite `KWIN_COMPOSE=Q`: anuncia que sale y se queda colgado. Para simular una máquina sin GPU, oculta `/dev/dri` con `bwrap --dev-bind / / --tmpfs /dev/dri`.
 - `kwin_wayland` tiene `cap_sys_nice`: su `/proc/PID/environ` no se puede leer. Reconócelo por sus argumentos.
+
+## Lo que no es obvio de Plasma
+
+Comprobado en Plasma 6.8.4.
+
+- `org.kde.plasma.workspace.dbus` envuelve los valores que decodifica: un texto llega como objeto (compáralo con `String()`) y una lista de textos no es un `Array`. En `asyncCall` la clave es `iface` y la firma lleva paréntesis: `"(s)"`.
+- `DBus.Properties` no decodifica `PropertiesChanged`: usa `GetAll` y un `SignalWatcher` sobre `org.freedesktop.DBus.Properties`.
+- Un applet copiado con Plasma en marcha no aparece hasta el siguiente inicio de sesión; con `kpackagetool6`, al momento, pero solo si Plasma lleva más de 20 s en marcha (caché de KPackage).
+- Un applet abierto no pasa a los iconos ocultos aunque su estado sea `Passive`: ciérralo antes de comprobarlo.
+- Preferencias del sistema solo busca módulos en las rutas de plugins de Qt. Fuera de ellas, un `.desktop` en `externalmodules/` lo lista, y KService solo lo lanza si es ejecutable.
 
 ## Convenciones
 
