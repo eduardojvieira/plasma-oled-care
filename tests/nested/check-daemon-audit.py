@@ -104,9 +104,21 @@ def between(low, high):
     return lambda got: low <= got < high
 
 
+def without_tiling(text):
+    """KWin writes its [Tiling] groups whenever it likes, whatever the daemon does."""
+    kept, tiling = [], False
+    for line in (text or "").splitlines(keepends=True):
+        if line.startswith("["):
+            tiling = line.startswith("[Tiling]")
+        if not tiling:
+            kept.append(line)
+    return "".join(kept)
+
+
 def snapshot(powerdevil, brightness, dpms):
     """Everything that Audit() could change."""
     files = {name: read(name) for name in ("powerdevilrc", "kdeglobals", "kwinrc", "plasmaoledcarerc")}
+    files["kwinrc"] = without_tiling(files["kwinrc"])
     try:
         with open(STATE) as file:
             files["state"] = file.read()
@@ -173,6 +185,17 @@ with FakePowerDevil() as powerdevil, FakeBrightness(90) as brightness:
     check("and lists each entry", lambda: [id for id in ("screen-off/AC", "dark-theme", "brightness", "panel-rest") if id not in output],
           [], timeout=0, hold=0)
     check("Audit() changes no file nor asks PowerDevil for anything", lambda: snapshot(powerdevil, brightness, dpms), before)
+
+    # ---- a refused fix or undo changes nothing ----
+    REFUSED = [("ApplyFix", "ss", "nope", ""), ("ApplyFix", "ss", "screen-off", ""), ("ApplyFix", "ss", "screen-off/", ""),
+               ("ApplyFix", "ss", "screen-off/Battery", ""), ("ApplyFix", "ss", "screen-off/AC", "autohide"),
+               ("ApplyFix", "ss", "dark-theme", "x"), ("ApplyFix", "ss", "panel-autohide/abc", "autohide"),
+               ("ApplyFix", "ss", "panel-autohide/7", "autohide"), ("ApplyFix", "ss", "panel-rest", "x"),
+               ("UndoFix", "s", "nope"), ("UndoFix", "s", "screen-off/AC"), ("UndoFix", "s", "dark-theme"),
+               ("UndoFix", "s", "panel-autohide/7"), ("UndoFix", "s", "screen-off/../x")]
+    accepted = [case[2:] for case in REFUSED if refused(*case) is None]
+    check("each wrong fix or undo is refused", lambda: accepted, [], timeout=0, hold=0)
+    check("and changes no file nor asks PowerDevil for anything", lambda: snapshot(powerdevil, brightness, dpms), before)
 
     time.sleep(2)
     pid, start_wakeups = daemon.process.pid, wakeups(daemon.process.pid)
@@ -262,6 +285,10 @@ with FakePowerDevil() as powerdevil, FakeBrightness(90) as brightness:
     check("the fix applies it, also without writable and executable memory", scheme, ("OledTestPaperNight", "0,0,0"))
     check("the entry shows the one before", lambda: entry("dark-theme", "ok", "undoable", "previous", "previousName"),
           {"ok": True, "undoable": True, "previous": "OledTestPaper", "previousName": "Oled Test Paper"})
+    daemon.__exit__()
+    daemon = start()
+    check("after a restart, it can still be undone", lambda: entry("dark-theme", "undoable", "previous"),
+          {"undoable": True, "previous": "OledTestPaper"})
     method("UndoFix", "s", "dark-theme")
     check("undo goes back to it by its name", scheme, ("OledTestPaper", "250,250,250"))
     method("ApplyFix", "ss", "dark-theme", "")
@@ -283,6 +310,7 @@ with FakePowerDevil() as powerdevil, FakeBrightness(90) as brightness:
     questions = brightness.questions()
     move_clock(awake=6 * HOUR)
     brightness.set(30)
+    audit()  # The daemon got the change before this call: only then may the clock move.
     move_clock(awake=6 * HOUR)
     check("the average weighs each brightness by its time", lambda: entry("brightness", "current", "since", "ok"),
           {"current": 60, "since": first["since"], "ok": True})

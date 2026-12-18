@@ -11,7 +11,7 @@ import os
 import time
 
 import harness
-from daemon import Daemon, connect_monitor, get, settings
+from daemon import Daemon, FakeBrightness, audit, connect_monitor, get, settings
 from fake_input import FakeInput
 from harness import check
 from screenshot import Shot, cross
@@ -50,7 +50,10 @@ FakeInput().move(1000, 300)
 connect_monitor("Virtual-0", "oled-declared-atna60hu02")
 settings("Guard", GuardTimeoutSec=1 if GUARD else 86400)
 settings("Effect", ShiftIntervalSec=INTERVAL, PanelDim="1.0", GuardPanelDim="1.0")
-with harness.Panel("panel"), Daemon() as daemon:
+with FakeBrightness(70) as brightness, harness.Panel("panel"), Daemon() as daemon:
+    # With the audit active: it follows the brightness, which must not cost wakeups when nothing changes.
+    check("the audit has its entries", lambda: "brightness" in audit(), True)
+    brightness.set(65)
     check("the effect is loaded", lambda: get("EffectState"), "loaded")
     check("the guard", lambda: get("Stage"), int(GUARD), timeout=10)
     if INTERVAL <= 10:
