@@ -183,9 +183,9 @@ Todo en el KWin anidado de 6.8.4 y, para el applet y las teclas, con un `plasmas
 
 | Forma | Qué hace falta | Coste |
 |---|---|---|
-| A. `QT_PLUGIN_PATH` | Añadir `<prefijo>/lib/qt6/plugins` en `~/.config/environment.d/` | Volver a iniciar sesión. Afecta a todos los programas Qt de la sesión. Queda dentro de Preferencias del sistema, como cualquier módulo. |
+| A. `QT_PLUGIN_PATH` | Añadir `<prefijo>/lib/plugins` (con el prefijo `~/.local`, ECM instala ahí los plugins, no en `lib/qt6/plugins`) en `~/.config/environment.d/` | Volver a iniciar sesión. Afecta a todos los programas Qt de la sesión. Queda dentro de Preferencias del sistema, como cualquier módulo. |
 | B. Módulo externo | `cmake --install <build> --prefix <prefijo> --component externalmodule` | Nada más. Se lista en Pantalla y se abre en una ventana propia; Preferencias del sistema muestra además una página que avisa de que lanzó otro programa. |
-| C. Sin integrar | `kcmshell6 <prefijo>/lib/qt6/plugins/plasma/kcms/systemsettings/kcm_oledcare.so` | Nada. No aparece en Preferencias del sistema; se abre desde un lanzador o la terminal. |
+| C. Sin integrar | `kcmshell6 <prefijo>/lib/plugins/plasma/kcms/systemsettings/kcm_oledcare.so` | Nada. No aparece en Preferencias del sistema; se abre desde un lanzador o la terminal. |
 | D. Instalación del sistema | Prefijo `/usr` con `sudo`, o un paquete (fase 4) | Permisos de administrador. Es la forma normal; no se pudo ensayar sin root. |
 
 **Sin comprobar**:

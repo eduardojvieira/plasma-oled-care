@@ -344,12 +344,17 @@ with FakePowerDevil() as powerdevil, FakeBrightness(90) as brightness:
     check("a suspension of 11 min is a rest", lambda: entry("panel-rest", "current"), between(0, 5 * MINUTE))
     check("panel-rest cannot be undone", lambda: refused("UndoFix", "s", "panel-rest"), lambda got: got is not None,
           describe="an error")
+    brightness.set(90)
+    audit()  # The daemon got the change before this call: only then may the clock move.
     move_clock(awake=HOUR)
+    mixed = entry("brightness", "current", "complete")
+    check("an hour at 90 % weighs in the day", lambda: 30 < mixed["current"] < 90 and mixed["complete"], True, timeout=0,
+          hold=0)
 
     daemon.__exit__()
     daemon = start()
     check("after a restart the time on goes on", lambda: entry("panel-rest", "current"), between(HOUR, HOUR + 5 * MINUTE))
-    check("and so does the brightness", lambda: entry("brightness", "current", "complete"), {"current": 30, "complete": True})
+    check("and so does the brightness of the day", lambda: entry("brightness", "current", "complete"), mixed)
     daemon.__exit__()
     move_clock(asleep=11 * MINUTE)
     daemon = start()
