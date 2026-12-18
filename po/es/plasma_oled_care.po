@@ -84,7 +84,7 @@ msgstr "Hasta las %1, la protección está en pausa."
 #: src/common/qml/status.js:27
 #, kde-format
 msgid "Dim Inactive"
-msgstr "Atenuar ventanas inactivas"
+msgstr "Oscurecer inactivas"
 
 #: src/common/qml/status.js:37
 #, kde-format

@@ -24,7 +24,7 @@ function pausedText(pausedUntil) {
 
 function effectName(id) {
     const names = {
-        diminactive: i18nd(DOMAIN, "Dim Inactive"),
+        diminactive: i18nd(DOMAIN, "Dim Inactive"), // As KWin names it in Desktop Effects, also when translated.
     };
     return names[id] || id;
 }
