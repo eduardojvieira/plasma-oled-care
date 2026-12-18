@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+[Colors:View]
+BackgroundNormal=250,250,250
+ForegroundNormal=20,20,20
+
+[Colors:Window]
+BackgroundNormal=250,250,250
+ForegroundNormal=20,20,20
+
+[General]
+ColorScheme=OledTestPaper
+Name=Oled Test Paper

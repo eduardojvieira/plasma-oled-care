@@ -13,6 +13,7 @@ SERVICE, PATH, INTERFACE = "org.plasmaoledcare.Daemon", "/Daemon", "org.plasmaol
 AGENT, AGENT_PATH = "org.kde.Solid.PowerManagement.PolicyAgent", "/org/kde/Solid/PowerManagement/PolicyAgent"
 HERE = os.path.dirname(os.path.abspath(__file__))
 SYSFS = os.path.join(harness.sandbox(), "drm")
+POWER = os.path.join(harness.sandbox(), "power_supply")  # Without a battery, unless a test adds one.
 EFFECT = "oledcare"
 
 
@@ -93,10 +94,11 @@ def wait_for_guard(stage=1):
 
 
 class Daemon(harness.Client):
-    def __init__(self, *command):
+    def __init__(self, *command, **environment):
         os.makedirs(SYSFS, exist_ok=True)
+        os.makedirs(POWER, exist_ok=True)
         super().__init__("oledcared", *(command or [program("oledcared")]), OLEDCARE_SYSFS_DRM=SYSFS,
-                         QT_LOGGING_RULES="org.plasmaoledcare.debug=true")
+                         OLEDCARE_SYSFS_POWER=POWER, QT_LOGGING_RULES="org.plasmaoledcare.debug=true", **environment)
         self.wait_until(lambda: has_owner(SERVICE), "oledcared to appear on the bus")
 
     def kill(self):
@@ -115,3 +117,38 @@ class PolicyAgent(harness.Client):
     def set(self, *active, blocked=()):
         entries = [[(what, "player", "Playing", "block", 0) for what in kinds] for kinds in (active, blocked)]
         harness.call(AGENT, AGENT_PATH, "org.plasmaoledcare.Test", "Set", "a(ssssu)a(ssssu)", *entries)
+
+
+def audit():
+    """The entries of Audit(), by id."""
+    return {entry["id"]: entry for entry in method("Audit")[0]}
+
+
+class FakePowerDevil(harness.Client):
+    """A PowerDevil that only remembers when it is asked to reread powerdevilrc: see calls()."""
+
+    def __init__(self):
+        super().__init__("fakepowerdevil", sys.executable, os.path.join(HERE, "fakepowerdevil.py"))
+        self.wait_until(lambda: has_owner("org.kde.Solid.PowerManagement"), "the fake PowerDevil to appear on the bus")
+
+    def calls(self):
+        """Each call, with powerdevilrc as it was then."""
+        return harness.call("org.kde.Solid.PowerManagement", "/org/kde/Solid/PowerManagement", "org.plasmaoledcare.Test",
+                            "Calls")[0]
+
+
+class FakeBrightness(harness.Client):
+    """The brightness of one screen, as PowerDevil tells it: see fakebrightness.py."""
+
+    PATH = "/org/kde/ScreenBrightness/display0"
+
+    def __init__(self, brightness, maximum=100):
+        super().__init__("fakebrightness", sys.executable, os.path.join(HERE, "fakebrightness.py"), str(brightness),
+                         str(maximum))
+        self.wait_until(lambda: has_owner("org.kde.ScreenBrightness"), "the fake brightness to appear on the bus")
+
+    def set(self, brightness, maximum=100):
+        harness.call("org.kde.ScreenBrightness", self.PATH, "org.plasmaoledcare.Test", "Set", "ii", brightness, maximum)
+
+    def questions(self):
+        return harness.call("org.kde.ScreenBrightness", self.PATH, "org.plasmaoledcare.Test", "Questions")[0]

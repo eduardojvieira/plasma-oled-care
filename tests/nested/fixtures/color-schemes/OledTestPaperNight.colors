@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+[Colors:View]
+BackgroundNormal=0,0,0
+ForegroundNormal=200,200,200
+
+[Colors:Window]
+BackgroundNormal=0,0,0
+ForegroundNormal=200,200,200
+
+[General]
+ColorScheme=OledTestPaperNight
+Name=Oled Test Paper Night

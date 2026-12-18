@@ -30,6 +30,7 @@ Daemon::Daemon(QObject *parent)
     , m_settingsWatcher(KConfigWatcher::create(m_settings.sharedConfig()))
     , m_database(PanelDatabase::builtIn())
     , m_guard(m_session)
+    , m_auditor(m_session)
     , m_kwin(u"org.kde.KWin"_s, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForRegistration)
     , m_previewCaller(QString(), QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForUnregistration)
 {
@@ -57,6 +58,7 @@ Daemon::Daemon(QObject *parent)
 
 void Daemon::quit()
 {
+    m_auditor.save();
     Effect::reset(m_settings);
 }
 
@@ -116,7 +118,7 @@ void Daemon::detect()
     update();
 }
 
-QStringList Daemon::protectedOutputs() const
+QStringList Daemon::oledOutputs() const
 {
     QStringList names;
     for (const Display &display : m_displays) {
@@ -124,7 +126,12 @@ QStringList Daemon::protectedOutputs() const
             names += display.connector;
         }
     }
-    return m_settings.enabled() ? names : QStringList();
+    return names;
+}
+
+QStringList Daemon::protectedOutputs() const
+{
+    return m_settings.enabled() ? oledOutputs() : QStringList();
 }
 
 void Daemon::update()
@@ -331,19 +338,34 @@ void Daemon::StopPreview()
     }
 }
 
+// The audit may have to ask plasmashell or run a program: these answer when it is done, and the daemon goes on meanwhile.
+
+static Auditor::Done answer(const QDBusMessage &request)
+{
+    return [request](const QString &error) {
+        QDBusConnection::sessionBus().send(error.isEmpty() ? request.createReply() : request.createErrorReply(QDBusError::Failed, error));
+    };
+}
+
 QList<QVariantMap> Daemon::Audit()
 {
+    setDelayedReply(true);
+    m_auditor.review(oledOutputs(), [request = message()](const QList<QVariantMap> &entries) {
+        QDBusConnection::sessionBus().send(request.createReply(QVariant::fromValue(entries)));
+    });
     return {};
 }
 
-void Daemon::ApplyFix(const QString &id, const QString &)
+void Daemon::ApplyFix(const QString &id, const QString &choice)
 {
-    sendErrorReply(QDBusError::InvalidArgs, u"There is no check \"%1\""_s.arg(id));
+    setDelayedReply(true);
+    m_auditor.applyFix(id, choice, answer(message()));
 }
 
 void Daemon::UndoFix(const QString &id)
 {
-    sendErrorReply(QDBusError::InvalidArgs, u"There is no check \"%1\""_s.arg(id));
+    setDelayedReply(true);
+    m_auditor.undoFix(id, answer(message()));
 }
 
 void Daemon::publish()

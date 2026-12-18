@@ -107,6 +107,16 @@ oledcare_add_daemon_test(-effect.not-installed ARGUMENTS not-installed ENVIRONME
 oledcare_add_daemon_test(-wakeups)
 oledcare_add_daemon_test(-latency)
 set_tests_properties(nested.daemon-latency PROPERTIES RUN_SERIAL TRUE)
+# The audit (RF6) moves the clocks of the daemon forward, to see a day go by.
+add_library(movedclock MODULE fixtures/movedclock.c)
+oledcare_add_daemon_test(-audit ENVIRONMENT "OLEDCARE_MOVED_CLOCK_LIBRARY=$<TARGET_FILE:movedclock>")
+set_tests_properties(nested.daemon-audit PROPERTIES TIMEOUT 300)
+# Its panels, with a real plasmashell.
+oledcare_add_nested_test(plasma.audit
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check-plasma-audit.py
+    ENVIRONMENT PLASMA=1 "EFFECT=${PROJECT_SOURCE_DIR}/src/effect" "OLEDCARE_BIN=$<TARGET_FILE_DIR:oledcared>"
+)
+set_tests_properties(nested.plasma.audit PROPERTIES TIMEOUT 600)
 
 # Installs everything into a temporary prefix and uses it from there.
 oledcare_add_nested_test(install

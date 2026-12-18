@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+[Colors:View]
+BackgroundNormal=0,0,0
+ForegroundNormal=190,170,255
+
+[Colors:Window]
+BackgroundNormal=0,0,0
+ForegroundNormal=190,170,255
+
+[General]
+ColorScheme=OledTestLightNeon
+Name=Oled Test Light Neon

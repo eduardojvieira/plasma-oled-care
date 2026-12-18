@@ -47,17 +47,32 @@
       <annotation name="org.qtproject.QtDBus.QtTypeName.In0" value="QVariantMap"/>
     </method>
     <method name="StopPreview"/>
-    <!-- Reviews other settings (RF6) and changes nothing. One entry per check and target: see docs/SPEC.md -->
+    <!--
+        Reviews other settings (RF6) and changes nothing. One entry per check and target, with id, check, target, ok,
+        current, undoable (its fix can be undone), undoBlocked (it was changed after the fix) and previous (the value
+        before the fix). By check:
+        screen-off/<AC|Battery|LowBattery>: current, proposed and previous in seconds, 0 for never. Battery ones, only with
+          a battery
+        panel-autohide/<panel id>: target is the connector; current and previous are none, autohide, dodgewindows or
+          windowsgobelow
+        dark-theme: current, proposed and previous are color schemes, with currentName, proposedName and previousName
+        brightness: current is the average percent of the last day, -1 without data; since, complete, available. No fix
+        panel-rest: current is the seconds on since the screen last stayed off for 10 min. Its fix turns it off now
+        See docs/SPEC.md, section 6
+    -->
     <method name="Audit">
       <arg name="entries" type="aa{sv}" direction="out"/>
       <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QList&lt;QVariantMap&gt;"/>
     </method>
-    <!-- Applies the fix of an entry of Audit(); choice is one of its choices, or empty. Keeps the value before -->
+    <!--
+        Applies the fix of an entry of Audit() that is not ok, and answers once it is done. choice: autohide or
+        dodgewindows for panel-autohide, else empty. Keeps the value before in the state of the daemon, for UndoFix()
+    -->
     <method name="ApplyFix">
       <arg name="id" type="s" direction="in"/>
       <arg name="choice" type="s" direction="in"/>
     </method>
-    <!-- Puts back the value before ApplyFix(), if nobody changed it since -->
+    <!-- Puts back exactly what there was before ApplyFix(), also after a restart. Fails if somebody changed it since -->
     <method name="UndoFix">
       <arg name="id" type="s" direction="in"/>
     </method>

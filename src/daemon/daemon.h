@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "audit.h"
 #include "display.h"
 #include "effect.h"
 #include "guard.h"
@@ -70,12 +71,14 @@ private:
     void checkEffect();
     void publish();
     QStringList protectedOutputs() const;
+    QStringList oledOutputs() const;
 
     OledCare::Settings m_settings;
     KConfigWatcher::Ptr m_settingsWatcher;
     const OledCare::PanelDatabase m_database;
     WaylandSession m_session;
     Guard m_guard;
+    Auditor m_auditor;
     QDBusServiceWatcher m_kwin;
     QStringList m_connectors;
     bool m_connectorsKnown = false;

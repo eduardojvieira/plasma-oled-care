@@ -11,6 +11,7 @@
 #include <utility>
 
 #include <wayland-client-protocol.h>
+#include <wayland-dpms-client-protocol.h>
 #include <wayland-ext-idle-notify-v1-client-protocol.h>
 
 using namespace std::chrono_literals;
@@ -40,13 +41,18 @@ struct WaylandSession::Listeners {
         WaylandSession *self = session(data);
         if (is(wl_output_interface) && version >= WL_OUTPUT_NAME_SINCE_VERSION) {
             const auto output = static_cast<wl_output *>(wl_registry_bind(registry, name, &wl_output_interface, WL_OUTPUT_NAME_SINCE_VERSION));
-            self->m_outputs.insert(name, {output, {}});
             wl_output_add_listener(output, &s_output, self);
+            self->watchPower(*self->m_outputs.insert(name, {output, {}}));
         } else if (is(wl_seat_interface) && !self->m_seat) {
             self->m_seat = static_cast<wl_seat *>(wl_registry_bind(registry, name, &wl_seat_interface, 1));
         } else if (is(ext_idle_notifier_v1_interface) && version >= EXT_IDLE_NOTIFIER_V1_GET_INPUT_IDLE_NOTIFICATION_SINCE_VERSION) {
             self->m_notifier = static_cast<ext_idle_notifier_v1 *>(
                 wl_registry_bind(registry, name, &ext_idle_notifier_v1_interface, EXT_IDLE_NOTIFIER_V1_GET_INPUT_IDLE_NOTIFICATION_SINCE_VERSION));
+        } else if (is(org_kde_kwin_dpms_manager_interface) && !self->m_dpms) {
+            self->m_dpms = static_cast<org_kde_kwin_dpms_manager *>(wl_registry_bind(registry, name, &org_kde_kwin_dpms_manager_interface, 1));
+            for (Output &output : self->m_outputs) {
+                self->watchPower(output);
+            }
         }
     }
 
@@ -54,9 +60,23 @@ struct WaylandSession::Listeners {
     {
         const Output removed = session(data)->m_outputs.take(name);
         if (removed.output) {
+            if (removed.dpms) {
+                org_kde_kwin_dpms_release(removed.dpms);
+            }
             wl_output_destroy(removed.output);
             session(data)->announce();
+            session(data)->updateScreenOn();
         }
+    }
+
+    static void powerMode(void *data, org_kde_kwin_dpms *dpms, uint32_t mode)
+    {
+        for (Output &output : session(data)->m_outputs) {
+            if (output.dpms == dpms) {
+                output.on = mode == ORG_KDE_KWIN_DPMS_MODE_ON;
+            }
+        }
+        session(data)->updateScreenOn();
     }
 
     static void outputName(void *data, wl_output *output, const char *name)
@@ -81,6 +101,11 @@ struct WaylandSession::Listeners {
         .scale = [](void *, wl_output *, int32_t) { },
         .name = outputName,
         .description = [](void *, wl_output *, const char *) { },
+    };
+    static constexpr org_kde_kwin_dpms_listener s_power = {
+        .supported = [](void *, org_kde_kwin_dpms *, uint32_t) { }, // KWin can turn them off anyway, at least a virtual one.
+        .mode = powerMode,
+        .done = [](void *, org_kde_kwin_dpms *) { },
     };
     static constexpr ext_idle_notification_v1_listener s_notification = {
         .idled =
@@ -159,9 +184,15 @@ void WaylandSession::disconnectFromKWin()
         m_socket.release()->deleteLater(); // It may be the one that is calling.
     }
     for (const Output &output : std::as_const(m_outputs)) {
+        if (output.dpms) {
+            org_kde_kwin_dpms_release(output.dpms);
+        }
         wl_output_destroy(output.output);
     }
     m_outputs.clear();
+    if (m_dpms) {
+        org_kde_kwin_dpms_manager_destroy(std::exchange(m_dpms, nullptr));
+    }
     if (m_notifier) {
         ext_idle_notifier_v1_destroy(std::exchange(m_notifier, nullptr));
     }
@@ -202,4 +233,41 @@ std::unique_ptr<IdleNotification> WaylandSession::notifyWhenIdle(std::chrono::mi
     ext_idle_notification_v1_add_listener(result->m_notification, &Listeners::s_notification, result.get());
     flush();
     return result;
+}
+
+void WaylandSession::watchPower(Output &output)
+{
+    if (m_dpms && !output.dpms) {
+        output.dpms = org_kde_kwin_dpms_manager_get(m_dpms, output.output);
+        org_kde_kwin_dpms_add_listener(output.dpms, &Listeners::s_power, this);
+    }
+}
+
+void WaylandSession::updateScreenOn()
+{
+    const bool on = m_outputs.isEmpty() || std::ranges::any_of(m_outputs, &Output::on);
+    if (on != std::exchange(m_screenOn, on)) {
+        qCDebug(OLEDCARE) << "The screens are" << (on ? "on" : "off");
+        Q_EMIT screenOnChanged(on);
+    }
+}
+
+bool WaylandSession::isScreenOn() const
+{
+    return m_screenOn;
+}
+
+bool WaylandSession::turnScreensOff()
+{
+    bool asked = false;
+    for (const Output &output : std::as_const(m_outputs)) {
+        if (output.dpms) {
+            org_kde_kwin_dpms_set(output.dpms, ORG_KDE_KWIN_DPMS_MODE_OFF);
+            asked = true;
+        }
+    }
+    if (asked) {
+        flush();
+    }
+    return asked;
 }

@@ -19,10 +19,12 @@ KCM.SimpleKCM {
 
     Component.onCompleted: daemon.refreshAudit()
 
+    // After how long the screen turns off: 0 is never.
+    function timeout(seconds) {
+        return seconds > 0 ? duration(seconds) : i18ndc(domain, "@label the screen never turns off", "never");
+    }
+
     function duration(seconds) {
-        if (seconds <= 0) {
-            return i18ndc(domain, "@label the screen never turns off", "never");
-        }
         const minutes = Math.round(seconds / 60);
         if (minutes < 60) {
             return i18ndp(domain, "%1 min", "%1 min", minutes);
@@ -61,9 +63,9 @@ KCM.SimpleKCM {
             return {
                 title: profileText(entry.target),
                 detail: entry.ok ? "" : i18nd(domain, "A screen left on with a still picture wears unevenly. PowerDevil turns it off when nobody uses the computer."),
-                current: duration(entry.current), proposed: entry.ok ? "" : duration(entry.proposed),
+                current: timeout(entry.current), proposed: entry.ok ? "" : timeout(entry.proposed),
                 fixes: entry.ok ? [] : [{ choice: "", text: i18nd(domain, "Apply") }],
-                previous: entry.undoable ? duration(entry.previous) : "",
+                previous: entry.undoable ? timeout(entry.previous) : "",
             };
         case "panel-autohide":
             return {
