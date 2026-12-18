@@ -9,7 +9,8 @@ from wayland_client import WaylandClient, fixed, string, uint
 VERSION = 4  # The last one that adds something used here.
 AUTHENTICATE, BUTTON, POINTER_MOTION_ABSOLUTE, KEYBOARD_KEY = 0, 2, 9, 10
 BTN_LEFT = 0x110
-KEY_A = 30
+KEY_ESC, KEY_TAB, KEY_ENTER, KEY_LEFTCTRL, KEY_A, KEY_LEFTSHIFT, KEY_SPACE = 1, 15, 28, 29, 30, 42, 57
+KEY_UP, KEY_LEFT, KEY_RIGHT, KEY_DOWN = 103, 105, 106, 108
 
 
 class FakeInput(WaylandClient):
@@ -37,6 +38,14 @@ class FakeInput(WaylandClient):
 
     def key(self, key=KEY_A):
         self._press(KEYBOARD_KEY, key)
+
+    def keys(self, *keys):
+        """Presses the keys in that order, as in Shift+Tab, and lets them go in reverse."""
+        for key in keys:
+            self.send(self._device, KEYBOARD_KEY, uint(key, 1))
+        for key in reversed(keys):
+            self.send(self._device, KEYBOARD_KEY, uint(key, 0))
+        self.roundtrip()
 
     def _press(self, opcode, code):
         for pressed in (1, 0):

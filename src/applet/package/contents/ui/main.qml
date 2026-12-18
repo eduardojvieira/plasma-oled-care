@@ -77,7 +77,7 @@ PlasmoidItem {
         path: "/Daemon"
         iface: "org.freedesktop.DBus.Properties"
         function dbusPropertiesChanged(iface, changed, invalidated) {
-            if (iface === "org.plasmaoledcare.Daemon1") {
+            if (String(iface) === "org.plasmaoledcare.Daemon1") { // Strings come wrapped, with their D-Bus type.
                 root.daemon = Object.assign({}, root.daemon, root.plain(changed));
             }
         }

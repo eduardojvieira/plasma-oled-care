@@ -10,6 +10,7 @@ interface replaces it (Set) and tells which methods were called, with their argu
 import json
 import os
 import sys
+import time
 
 import gi
 
@@ -58,25 +59,34 @@ def prop(name):
     return maps(state[name]) if TYPES[name] == "aa{sv}" else GLib.Variant(TYPES[name], state[name])
 
 
+def change(connection, new):
+    changed = {name: value for name, value in new.items() if name in TYPES and state.get(name) != value}
+    state.update(new)
+    if changed:
+        connection.emit_signal(None, PATH, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                               GLib.Variant("(sa{sv}as)", (INTERFACE, {name: prop(name) for name in changed}, [])))
+
+
 def daemon_call(connection, _sender, _path, _interface, method, parameters, invocation):
-    calls.append([method, *parameters.unpack()])
+    arguments = parameters.unpack()
+    calls.append([method, *arguments])
     if method == "Audit":
         invocation.return_value(GLib.Variant.new_tuple(maps(state["Audit"])))
-    else:
-        invocation.return_value(None)
+        return
+    invocation.return_value(None)
+    # Only what the screen has to follow; the tests look at the calls for the rest.
+    if method == "Pause":
+        change(connection, {"PausedUntil": int(time.time()) + arguments[0] if arguments[0] else -1, "Stage": 2})
+    elif method == "Resume":
+        change(connection, {"PausedUntil": 0, "Stage": 0})
 
 
 def test_call(connection, _sender, _path, _interface, method, parameters, invocation):
     if method == "Calls":
         invocation.return_value(GLib.Variant("(s)", (json.dumps(calls),)))
         return
-    new = json.loads(parameters.unpack()[0])
-    changed = {name: value for name, value in new.items() if name in TYPES and state.get(name) != value}
-    state.update(new)
     invocation.return_value(None)
-    if changed:
-        connection.emit_signal(None, PATH, "org.freedesktop.DBus.Properties", "PropertiesChanged",
-                               GLib.Variant("(sa{sv}as)", (INTERFACE, {name: prop(name) for name in changed}, [])))
+    change(connection, json.loads(parameters.unpack()[0]))
 
 
 def connected(connection, _name):

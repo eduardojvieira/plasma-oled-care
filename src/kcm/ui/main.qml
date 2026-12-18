@@ -379,10 +379,17 @@ KCM.SimpleKCM {
                 }
             }
             KQuickControls.KeySequenceItem {
+                id: shortcut
                 Kirigami.FormData.label: i18nd(root.domain, "Pause or resume:")
-                Accessible.name: i18nd(root.domain, "Shortcut to pause or resume protection")
                 keySequence: kcm.pauseShortcut
                 onKeySequenceModified: kcm.pauseShortcut = keySequence
+                // The focus goes to its first button, whose text is only the shortcut, or "None".
+                function name() {
+                    const button = children[0];
+                    button.Accessible.name = i18nd(root.domain, "Shortcut to pause or resume protection: %1", button.text.trim());
+                }
+                Component.onCompleted: name()
+                onKeySequenceChanged: Qt.callLater(name)
             }
 
             Item {
