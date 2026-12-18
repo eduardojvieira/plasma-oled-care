@@ -26,7 +26,9 @@ jobs:
             qt6-base qt6-declarative kconfig kwin layer-shell-qt dbus python python-gobject \
             kcoreaddons kwindowsystem libkscreen libepoxy libdrm wayland wayland-protocols pkgconf ki18n systemd \
             plasma-workspace plasma-desktop kactivitymanagerd bubblewrap \
-            kglobalaccel kcmutils knotifications kdeclarative kirigami kpackage plasma-wayland-protocols at-spi2-core
+            kglobalaccel kcmutils knotifications kdeclarative kirigami kpackage plasma-wayland-protocols at-spi2-core \
+            orca desktop-file-utils
+          # orca: nested.ui.orca runs it in the box, without a voice. Without it the test is skipped.
           # nested.ui.spanish needs a Spanish locale; without one it is skipped.
           sed -i 's/^#es_ES.UTF-8/es_ES.UTF-8/' /etc/locale.gen && locale-gen
           # The image ships no machine id, and D-Bus needs one.
