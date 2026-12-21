@@ -17,7 +17,11 @@ jobs:
   build:
     name: Build and test on Arch Linux (current Plasma)
     runs-on: ubuntu-latest
-    container: archlinux:latest
+    container:
+      image: archlinux:latest
+      # Without a GPU, KWin 6.8 only renders if it can open /dev/udmabuf, and Docker does not pass it on by itself:
+      # KWin then quits with "Found no render device!".
+      options: --device /dev/udmabuf
     timeout-minutes: 30
     steps:
       - name: Install dependencies
