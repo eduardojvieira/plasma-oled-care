@@ -1,0 +1,9 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: plasma-oled-care
+Source: https://github.com/eduardojvieira/plasma-oled-care
+
+Files: *
+Copyright: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+License: GPL-2+
+ On Debian systems, the complete text of the GNU General Public License
+ version 2 can be found in the file /usr/share/common-licenses/GPL-2.

@@ -31,3 +31,10 @@ path = ["docs/img/**", "docs/.nojekyll"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>"
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# The Debian packaging: most of its files have a fixed format with no room for a header.
+[[annotations]]
+path = ["packaging/deb/debian/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"

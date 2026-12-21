@@ -7,6 +7,8 @@ on:
   push:
     branches:
       - main
+    tags:
+      - "v*"
   pull_request:
   workflow_dispatch:
 
@@ -107,3 +109,65 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: fsfe/reuse-action@v5
+
+  # Phase 4 and RN8: each package is built with the tools of its distribution, installed, checked and removed,
+  # and nothing may be left. The script says what it checks.
+  package:
+    name: Package for ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: arch
+            name: Arch Linux
+            image: archlinux:latest
+          - distro: fedora
+            name: Fedora
+            image: fedora:latest
+          - distro: ubuntu
+            name: Kubuntu 26.04
+            image: ubuntu:26.04
+    steps:
+      # actions/checkout only makes a real clone, which git archive needs, if git is already installed.
+      - name: Install git
+        run: |
+          case ${{ matrix.distro }} in
+            arch) pacman -Syu --noconfirm --needed git ;;
+            fedora) dnf -y install git-core ;;
+            ubuntu) apt-get update && apt-get install -y --no-install-recommends git ca-certificates ;;
+          esac
+
+      - uses: actions/checkout@v4
+
+      - name: Build, install, check and remove the package
+        run: tests/packaging/check-package.sh ${{ matrix.distro }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.distro }}
+          path: packages/*
+          if-no-files-found: error
+
+  # A tag v* brings the three packages to its release, which has to exist already: see "Releasing" in the README.
+  release:
+    name: Attach the packages to the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, package, reuse]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          pattern: package-*
+          merge-multiple: true
+
+      - name: Upload them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" --clobber

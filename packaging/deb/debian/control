@@ -1,0 +1,49 @@
+Source: plasma-oled-care
+Section: kde
+Priority: optional
+Maintainer: eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               cmake (>= 3.25),
+               ninja-build,
+               extra-cmake-modules,
+               gettext,
+               pkgconf,
+               qt6-base-dev (>= 6.8),
+               qt6-declarative-dev,
+               libkf6config-dev,
+               libkf6coreaddons-dev,
+               libkf6globalaccel-dev,
+               libkf6i18n-dev,
+               libkf6kcmutils-dev,
+               libkf6notifications-dev,
+               libwayland-dev,
+               wayland-protocols (>= 1.43),
+               plasma-wayland-protocols,
+               libdrm-dev
+Standards-Version: 4.7.0
+Homepage: https://eduardojvieira.github.io/plasma-oled-care/
+Vcs-Browser: https://github.com/eduardojvieira/plasma-oled-care
+Rules-Requires-Root: no
+
+Package: plasma-oled-care
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         kwin-wayland,
+         plasma-workspace,
+         libkf6kcmutils-bin,
+         qml6-module-org-kde-kcmutils,
+         qml6-module-org-kde-kirigami,
+         qml6-module-org-kde-kquickcontrols,
+         qml6-module-qtquick,
+         qml6-module-qtquick-controls,
+         qml6-module-qtquick-layouts,
+         systemd
+Description: Burn-in protection for OLED displays on KDE Plasma 6
+ Delays burn-in on OLED displays: it dims and slightly moves the taskbar and
+ the other panels of KDE Plasma 6 on Wayland, which show the same picture all
+ day, and dims the screen further when nobody is using the computer. It only
+ protects the displays that are OLED, needs no root and uses no network.
+ .
+ After installing it, each user starts it with:
+ systemctl --user enable --now oledcared

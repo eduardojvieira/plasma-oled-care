@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Maintainer: eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+#
+# makepkg downloads the tarball of the release. To package a checkout instead, put its tarball here first:
+#   git archive --prefix=plasma-oled-care-0.9.0/ -o packaging/arch/plasma-oled-care-0.9.0.tar.gz HEAD
+
+pkgname=plasma-oled-care
+pkgver=0.9.0
+pkgrel=1
+pkgdesc='Burn-in protection for OLED displays on KDE Plasma 6'
+arch=('x86_64')
+url='https://github.com/eduardojvieira/plasma-oled-care'
+license=('GPL-2.0-or-later')
+# kcmutils, kdeclarative, kirigami and plasma-workspace also bring the QML modules of the interface, and
+# plasma-workspace the plasma-apply-colorscheme that the review of settings runs.
+depends=('kwin' 'plasma-workspace' 'kcmutils' 'kdeclarative' 'kirigami' 'kconfig' 'kcoreaddons' 'kglobalaccel' 'ki18n'
+         'knotifications' 'qt6-base' 'qt6-declarative' 'wayland' 'libdrm' 'systemd' 'hicolor-icon-theme')
+makedepends=('cmake' 'extra-cmake-modules' 'ninja' 'plasma-wayland-protocols' 'wayland-protocols')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+# A tag cannot contain the checksum of its own tarball.
+sha256sums=('SKIP')
+
+build() {
+    cmake -B build -S "$pkgname-$pkgver" -G Ninja -DCMAKE_BUILD_TYPE=None -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF
+    cmake --build build
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+}
