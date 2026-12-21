@@ -114,7 +114,8 @@ with harness.Panel("panel") as panel:
           lambda: from_unit("Environment"), ["OLEDCARE_KCM=" + next(path for path in files if path.endswith("/kcm_oledcare.so"))],
           hold=0)
     with Daemon(*from_unit("ExecStart")):
-        check("it goes on with what was written by hand", lambda: get("Outputs")[0]["type"], "oled")
+        # The whole list: the daemon has no outputs until KWin tells it which there are.
+        check("it goes on with what was written by hand", lambda: [output["type"] for output in get("Outputs")], ["oled"])
         check("and the panel is still dimmed", panel_red, gray(0.6), tolerance=2)
         # With the C locale there are no translations at all, whatever LANGUAGE says.
         locales = [name for name in subprocess.run(["locale", "-a"], text=True, stdout=subprocess.PIPE).stdout.split()
