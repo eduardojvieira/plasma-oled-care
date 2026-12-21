@@ -25,23 +25,32 @@ jobs:
       # KWin then quits with "Found no render device!".
       options: --device /dev/udmabuf
     timeout-minutes: 30
+    env:
+      AS_TESTER: runuser -u tester -- env HOME=/home/tester
     steps:
       - name: Install dependencies
         run: |
-          pacman -Syu --noconfirm --needed git gcc cmake extra-cmake-modules ninja clang \
+          # The image leaves out the locale files of every package. nested.ui.spanish needs a Spanish locale and
+          # KDE's own translations; without them it is skipped.
+          sed -i '/^NoExtract/d' /etc/pacman.conf
+          pacman -Syu --noconfirm glibc
+          pacman -S --noconfirm --needed git gcc cmake extra-cmake-modules ninja clang \
             qt6-base qt6-declarative kconfig kwin layer-shell-qt dbus python python-gobject \
             kcoreaddons kwindowsystem libkscreen libepoxy libdrm wayland wayland-protocols pkgconf ki18n systemd \
             plasma-workspace plasma-desktop kactivitymanagerd bubblewrap \
             kglobalaccel kcmutils knotifications kdeclarative kirigami kpackage plasma-wayland-protocols at-spi2-core \
             orca desktop-file-utils
           # orca: nested.ui.orca runs it in the box, without a voice. Without it the test is skipped.
-          # nested.ui.spanish needs a Spanish locale; without one it is skipped.
           sed -i 's/^#es_ES.UTF-8/es_ES.UTF-8/' /etc/locale.gen && locale-gen
           # The image ships no machine id, and D-Bus needs one.
           dbus-uuidgen --ensure=/etc/machine-id
           # kwin_wayland carries cap_sys_nice, which Docker does not grant: without this, running it fails with
           # "Operation not permitted". The tests do not need the capability.
           setcap -r "$(command -v kwin_wayland)"
+          # The build and the tests run as an ordinary user, as the program does. As root, the tests that take the
+          # write permission from a file would fail: root can write to it anyway.
+          useradd --create-home tester
+          chmod a+rw /dev/udmabuf
 
       - uses: actions/checkout@v4
 
@@ -52,21 +61,21 @@ jobs:
 
       - name: Configure
         run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+          chown -R tester .
+          $AS_TESTER cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 
       - name: Build
-        run: cmake --build build
+        run: $AS_TESTER cmake --build build
 
       # Before the tests, so that ECM's appstreamtest has an install manifest to check.
       - name: Install into a temporary prefix
-        run: cmake --install build --prefix "$RUNNER_TEMP/prefix"
+        run: $AS_TESTER cmake --install build --prefix /home/tester/prefix
 
       # There is no GPU here: the nested KWin renders with llvmpipe. A test that cannot run on this machine
       # exits with 77, which ctest reports as skipped, never as passed; the next step lists them.
       # The ones with a real plasmashell need bwrap, which Docker may not allow.
       - name: Test
-        run: ctest --test-dir build --output-on-failure --output-junit junit.xml --parallel "$(nproc)"
+        run: $AS_TESTER ctest --test-dir build --output-on-failure --output-junit junit.xml --parallel "$(nproc)"
 
       - name: Report skipped tests
         if: ${{ !cancelled() }}
