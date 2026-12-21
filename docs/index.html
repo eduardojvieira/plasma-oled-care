@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<!--
+    SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+    SPDX-License-Identifier: GPL-2.0-or-later
+
+    The project page, served by GitHub Pages from this directory. No build step and no script.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plasma OLED Care: burn-in protection for OLED displays on KDE Plasma</title>
+<meta name="description" content="Dims and nudges the parts of your KDE Plasma desktop that never change, and dims more when you step away. Free software, for any OLED display.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Plasma OLED Care">
+<meta property="og:description" content="Burn-in protection for OLED displays on KDE Plasma 6.">
+<meta property="og:image" content="https://eduardojvieira.github.io/plasma-oled-care/img/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<style>
+/* One theme, dark: true black is what an OLED display does best, and what this page is about. */
+:root {
+    --bg: #000;
+    --surface: #0c0a14;
+    --line: #2a2440;
+    --fg: #e8e3f8;
+    --muted: #a79fc4;
+    --accent: #ff2e97;
+    --radius: 10px;
+    /* shortcut: the fonts are not shipped, so they only show where they are installed; self-host them if the look must be the same everywhere. */
+    --sans: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; scroll-behavior: smooth; }
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+a:focus-visible, .button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: 1200px; margin-inline: auto; padding-inline: clamp(20px, 4vw, 48px); }
+h1, h2, h3 { margin: 0; line-height: 1.08; letter-spacing: -0.025em; }
+h2 { font-size: clamp(1.9rem, 3.4vw, 2.75rem); max-width: 22ch; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 60ch; margin-top: 1rem; }
+section { padding-block: clamp(64px, 9vw, 120px); }
+
+/* Navigation */
+nav { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.brand img { width: 44px; height: 27px; object-fit: cover; }
+.links { display: flex; align-items: center; gap: 28px; }
+.links a { color: var(--muted); text-decoration: none; font-size: 0.95rem; }
+.links a:hover { color: var(--fg); }
+
+.button {
+    display: inline-block;
+    padding: 0.7em 1.35em;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+.button:hover { border-color: var(--muted); }
+.button:active { transform: translateY(1px); }
+.button.primary { background: var(--accent); border-color: var(--accent); color: #000; }
+.button.primary:hover { background: #ff58ac; border-color: #ff58ac; }
+.links .button { color: var(--fg); padding: 0.45em 1em; }
+
+/* Hero: text on the left, the real settings window on the right. */
+.hero { padding-block: clamp(32px, 6vw, 88px) clamp(48px, 7vw, 96px); }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+h1 { font-size: clamp(2.4rem, 4.4vw, 3.75rem); max-width: 15ch; }
+.hero p { color: var(--muted); font-size: 1.2rem; max-width: 34ch; margin-top: 1.4rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 2.2rem; }
+.window { position: relative; height: min(66dvh, 620px); overflow: hidden; border-radius: var(--radius); border: 1px solid var(--line); border-bottom: 0; }
+.window img { width: 100%; }
+.window::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 28%;
+    background: linear-gradient(to bottom, transparent, var(--bg));
+    pointer-events: none;
+}
+
+/* The problem: one sentence and one picture. */
+.problem figure { margin: clamp(32px, 5vw, 56px) 0 0; }
+.problem img { width: 100%; border-radius: var(--radius); }
+figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 0.8rem; }
+
+/* The method: three rows in large type. */
+.ways { list-style: none; margin: clamp(32px, 5vw, 56px) 0 0; padding: 0; border-top: 1px solid var(--line); }
+.ways li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; padding-block: 28px; align-items: baseline; }
+.ways strong { font-size: clamp(1.5rem, 2.8vw, 2.2rem); letter-spacing: -0.02em; line-height: 1.15; }
+.ways span { color: var(--muted); max-width: 52ch; }
+
+/* What it does: six cells for six things. */
+.bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-top: clamp(32px, 5vw, 56px); }
+.cell { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+.cell > div { padding: 28px; }
+.cell h3 { font-size: 1.35rem; }
+.cell p { color: var(--muted); margin-top: 0.6rem; max-width: 46ch; }
+.cell .shot { margin-top: auto; height: 300px; overflow: hidden; border-top: 1px solid var(--line); background: #000; }
+.cell .shot img { width: 100%; }
+.cell .shot.zoom img { width: 150%; max-width: none; }
+.cell .pair { display: flex; gap: 12px; justify-content: center; align-items: flex-start; padding: 20px 20px 0; }
+.cell .pair img { width: 48%; border-radius: 6px; }
+.w7 { grid-column: span 7; }
+.w5 { grid-column: span 5; }
+.glow { background: radial-gradient(120% 140% at 0% 100%, #3a0b26 0%, var(--surface) 62%); min-height: 260px; justify-content: flex-end; }
+.cell .figure { margin: 0 0 1rem; font-family: var(--mono); color: var(--accent); font-size: clamp(2.4rem, 5vw, 3.6rem); line-height: 1; letter-spacing: -0.04em; }
+
+/* Install */
+pre {
+    margin: clamp(28px, 4vw, 40px) 0 0;
+    padding: 24px 28px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow-x: auto;
+    font: 0.9rem/1.9 var(--mono);
+    color: var(--fg);
+}
+.after { color: var(--muted); margin-top: 1.4rem; max-width: 60ch; }
+.after a { color: var(--fg); text-underline-offset: 3px; }
+
+/* Status */
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 72px); margin-top: clamp(32px, 5vw, 56px); }
+.columns h3 { font-size: 1.1rem; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+.columns ul { margin: 1rem 0 0; padding: 0; list-style: none; }
+.columns li { padding-block: 0.55rem; }
+.columns li + li { border-top: 1px solid var(--line); }
+.status .actions { margin-top: 2.6rem; }
+
+footer { border-top: 1px solid var(--line); padding-block: 36px; color: var(--muted); font-size: 0.92rem; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; }
+footer a { color: var(--muted); text-underline-offset: 3px; }
+footer a:hover { color: var(--fg); }
+footer nav { height: auto; gap: 24px; }
+
+@media (max-width: 767px) {
+    .links a:not(.button) { display: none; }
+    .hero .wrap { grid-template-columns: 1fr; }
+    .window { height: 360px; }
+    .ways li { grid-template-columns: 1fr; gap: 8px; }
+    .w7, .w5 { grid-column: 1 / -1; }
+    .columns { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .button { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="wrap">
+    <nav aria-label="Main">
+        <a class="brand" href="#top"><img src="img/mark.png" alt="" width="832" height="512">Plasma OLED Care</a>
+        <div class="links">
+            <a href="#features">What it does</a>
+            <a href="#install">Install</a>
+            <a href="#status">Status</a>
+            <a class="button" href="https://github.com/eduardojvieira/plasma-oled-care">GitHub</a>
+        </div>
+    </nav>
+</header>
+
+<main id="top">
+
+<section class="hero">
+    <div class="wrap">
+        <div>
+            <h1>Keep your OLED from burning in.</h1>
+            <p>Dims and nudges the parts of your KDE Plasma desktop that never change, and dims more when you step away.</p>
+            <div class="actions">
+                <a class="button primary" href="#install">Install</a>
+                <a class="button" href="https://github.com/eduardojvieira/plasma-oled-care">GitHub</a>
+            </div>
+        </div>
+        <div class="window">
+            <img src="img/kcm-ryoku-detail.png" width="646" height="920" alt="The OLED Care settings: a switch to protect OLED displays, the detected displays, and brightness and movement settings for the taskbar and panels.">
+        </div>
+    </div>
+</section>
+
+<section class="problem">
+    <div class="wrap">
+        <h2>A taskbar that never moves leaves a mark.</h2>
+        <p class="lead">OLED pixels wear as they emit light. What stays in the same place all day wears unevenly, and no software can undo it.</p>
+        <figure>
+            <img src="img/burn-in-illustration.jpg" width="1344" height="756" loading="lazy" alt="A laptop screen showing plain gray, with the faint shape of a taskbar still visible along the bottom edge.">
+            <figcaption>Taskbar burn-in on a plain gray picture. A generated illustration, not a photograph.</figcaption>
+        </figure>
+    </div>
+</section>
+
+<section>
+    <div class="wrap">
+        <h2>It can only be delayed, in three ways.</h2>
+        <ul class="ways">
+            <li><strong>Emit less light</strong><span>The taskbar and the other panels are shown dimmer, and at full brightness while the pointer is over them.</span></li>
+            <li><strong>Spread the wear</strong><span>Panels shift a few whole pixels every few minutes, so their edges do not always light the same pixels.</span></li>
+            <li><strong>Dim sooner</strong><span>After a while without keyboard or mouse, everything static is dimmed further until you come back.</span></li>
+        </ul>
+    </div>
+</section>
+
+<section id="features">
+    <div class="wrap">
+        <h2>What it does</h2>
+        <div class="bento">
+            <article class="cell w7 glow">
+                <div>
+                    <p class="figure">60 %</p>
+                    <h3>Dims and moves the taskbar</h3>
+                    <p>60 % brightness and up to 4 px every 3 minutes by default. Text stays sharp at any display scale.</p>
+                </div>
+            </article>
+            <article class="cell w5">
+                <div>
+                    <h3>Pause from the tray</h3>
+                    <p>15 minutes, 1 hour or until resumed, for when colors have to be exact.</p>
+                </div>
+                <div class="pair">
+                    <img src="img/applet-ryoku.png" width="448" height="358" loading="lazy" alt="The tray applet saying that protection is active.">
+                    <img src="img/applet-paused-ryoku.png" width="448" height="358" loading="lazy" alt="The tray applet saying that protection is paused.">
+                </div>
+            </article>
+            <article class="cell w5">
+                <div>
+                    <h3>Reviews your other settings</h3>
+                    <p>Screen-off time, hidden panels, color scheme, brightness. Nothing changes until you press a button, and every change can be undone.</p>
+                </div>
+                <div class="shot zoom">
+                    <img src="img/audit-breeze-dark.png" width="914" height="1064" loading="lazy" alt="The settings review: a proposal to turn the screen off after 5 minutes, with an Apply button, and an applied change with an Undo button.">
+                </div>
+            </article>
+            <article class="cell w7">
+                <div>
+                    <h3>Looks like your desktop</h3>
+                    <p>A native settings module that follows your color scheme, and works with the keyboard and with a screen reader.</p>
+                </div>
+                <div class="shot">
+                    <img src="img/kcm-breeze-dark.png" width="914" height="1414" loading="lazy" alt="The same settings window with the Breeze Dark color scheme.">
+                </div>
+            </article>
+            <article class="cell w7">
+                <div>
+                    <h3>Guards an idle screen</h3>
+                    <p>After 5 minutes without input, panels drop to 20 %. The whole screen dims too, unless a video player is keeping it on.</p>
+                </div>
+            </article>
+            <article class="cell w5">
+                <div>
+                    <h3>Stays out of the way of games</h3>
+                    <p>Protection steps aside on a display that shows a full-screen window, and nothing is drawn while the picture is still.</p>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
+
+<section id="install">
+    <div class="wrap">
+        <h2>Install from source</h2>
+        <p class="lead">Packages are not ready yet. This installs into your home directory, without root. It needs KDE Plasma 6 on Wayland.</p>
+<pre><code>git clone https://github.com/eduardojvieira/plasma-oled-care.git &amp;&amp; cd plasma-oled-care
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local" \
+    -DKDE_INSTALL_SYSTEMDUSERUNITDIR=share/systemd/user
+cmake --build build
+cmake --install build &amp;&amp; cmake --install build --component externalmodule
+systemctl --user daemon-reload &amp;&amp; systemctl --user enable --now oledcared</code></pre>
+        <p class="after">Then open OLED Care from the application launcher. Dependencies and removal are in the <a href="https://github.com/eduardojvieira/plasma-oled-care#install">README</a>.</p>
+    </div>
+</section>
+
+<section id="status" class="status">
+    <div class="wrap">
+        <h2>A pre-release, looking for testers</h2>
+        <p class="lead">It runs every day on one laptop. What the 1.0 release is waiting for is other hardware.</p>
+        <div class="columns">
+            <div>
+                <h3>Works today</h3>
+                <ul>
+                    <li>Dimming, shifting, idle guard and pause</li>
+                    <li>Settings module, tray applet and command line</li>
+                    <li>Settings review with undoable fixes</li>
+                    <li>English and Spanish</li>
+                </ul>
+            </div>
+            <div>
+                <h3>Still missing</h3>
+                <ul>
+                    <li>Packages for Arch, Fedora and Kubuntu</li>
+                    <li>Tests on external OLED monitors and on other GPUs</li>
+                    <li>A check of direct scanout in a real game</li>
+                    <li>Detection of static regions inside windows</li>
+                </ul>
+            </div>
+        </div>
+        <div class="actions">
+            <a class="button primary" href="https://github.com/eduardojvieira/plasma-oled-care/issues/new">Report your hardware</a>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Free software under GPL-2.0-or-later. Not affiliated with KDE or with any display manufacturer.</p>
+        <nav aria-label="Footer">
+            <a href="https://github.com/eduardojvieira/plasma-oled-care/blob/main/docs/SPEC.md">Specification</a>
+            <a href="https://github.com/eduardojvieira/plasma-oled-care/blob/main/docs/RESEARCH.md">Research</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>
