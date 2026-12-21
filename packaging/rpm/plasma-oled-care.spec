@@ -34,6 +34,7 @@ BuildRequires:  pkgconfig(libdrm)
 # the plasma-apply-colorscheme that the review of settings runs.
 Requires:       kwin
 Requires:       plasma-workspace
+Requires:       plasma-systemsettings
 Requires:       kf6-kcmutils
 Requires:       kf6-kdeclarative
 Requires:       kf6-kirigami

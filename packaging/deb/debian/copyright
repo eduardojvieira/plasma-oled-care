@@ -5,5 +5,29 @@ Source: https://github.com/eduardojvieira/plasma-oled-care
 Files: *
 Copyright: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
 License: GPL-2+
+
+Files: data/org.plasmaoledcare.oledcare.metainfo.xml
+Copyright: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+License: CC-BY-4.0
+
+Files: tests/unit/edid/*.bin
+Copyright: linuxhw/EDID contributors <https://github.com/linuxhw/EDID>
+License: CC-BY-4.0
+
+Files: tests/unit/edid/oled-undeclared-atna60yv02.bin
+Copyright: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+License: GPL-2+
+
+License: GPL-2+
+ This program is free software; you can redistribute it and/or modify it under
+ the terms of the GNU General Public License as published by the Free Software
+ Foundation; either version 2 of the License, or (at your option) any later
+ version.
+ .
  On Debian systems, the complete text of the GNU General Public License
  version 2 can be found in the file /usr/share/common-licenses/GPL-2.
+
+License: CC-BY-4.0
+ The complete text of the Creative Commons Attribution 4.0 International
+ license is in the file LICENSES/CC-BY-4.0.txt of the source, and at
+ https://creativecommons.org/licenses/by/4.0/legalcode

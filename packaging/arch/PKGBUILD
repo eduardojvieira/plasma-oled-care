@@ -13,16 +13,20 @@ arch=('x86_64')
 url='https://github.com/eduardojvieira/plasma-oled-care'
 license=('GPL-2.0-or-later')
 # kcmutils, kdeclarative, kirigami and plasma-workspace also bring the QML modules of the interface, and
-# plasma-workspace the plasma-apply-colorscheme that the review of settings runs.
-depends=('kwin' 'plasma-workspace' 'kcmutils' 'kdeclarative' 'kirigami' 'kconfig' 'kcoreaddons' 'kglobalaccel' 'ki18n'
-         'knotifications' 'qt6-base' 'qt6-declarative' 'wayland' 'libdrm' 'systemd' 'hicolor-icon-theme')
+# plasma-workspace the plasma-apply-colorscheme that the review of settings runs. The entry of the launcher runs
+# systemsettings.
+depends=('kwin' 'plasma-workspace' 'systemsettings' 'kcmutils' 'kdeclarative' 'kirigami' 'kconfig' 'kcoreaddons'
+         'kglobalaccel' 'ki18n' 'knotifications' 'qt6-base' 'qt6-declarative' 'wayland' 'libdrm' 'systemd'
+         'hicolor-icon-theme')
 makedepends=('cmake' 'extra-cmake-modules' 'ninja' 'plasma-wayland-protocols' 'wayland-protocols')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 # A tag cannot contain the checksum of its own tarball.
 sha256sums=('SKIP')
 
 build() {
-    cmake -B build -S "$pkgname-$pkgver" -G Ninja -DCMAKE_BUILD_TYPE=None -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF
+    # Arch keeps the programs that no user runs by hand in /usr/lib, not in /usr/lib/libexec.
+    cmake -B build -S "$pkgname-$pkgver" -G Ninja -DCMAKE_BUILD_TYPE=None -DCMAKE_INSTALL_PREFIX=/usr \
+        -DKDE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF
     cmake --build build
 }
 
