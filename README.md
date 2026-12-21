@@ -25,14 +25,15 @@ Project page: <https://eduardojvieira.github.io/plasma-oled-care/>
 
 ## Status
 
-**Pre-release.** The features below are complete and covered by 55 automated tests that run in a nested KWin, without touching the real session. What is missing is everything that needs other machines:
+**Pre-release, version 0.9.** The features below are complete and covered by 56 automated tests, most of them in a nested KWin, without touching the real session. What is missing is everything that needs other machines:
 
 | Done | Not yet |
 |------|---------|
-| Dimming, shifting, idle guard, pause | Packages: for now it installs from source |
-| Settings module, tray applet, command line | Tested on one laptop only. Other distributions, external OLED monitors and other GPUs are untested |
-| Settings review with undoable fixes | Direct scanout in a real full-screen game is not verified yet |
-| Keyboard and screen reader use, English and Spanish | Detection of static regions inside windows (planned) |
+| Dimming, shifting, idle guard, pause | Tested on one laptop only. External OLED monitors and other GPUs are untested |
+| Settings module, tray applet, command line | Direct scanout in a real full-screen game is not verified yet |
+| Settings review with undoable fixes | Detection of static regions inside windows (planned) |
+| Keyboard and screen reader use, English and Spanish | |
+| Packages for Arch Linux, Fedora and Kubuntu | Nobody has run the Fedora and Kubuntu packages on a real installation yet |
 
 If you have an OLED display and Plasma 6, the most useful thing you can do is [try it and report](#help-wanted).
 
@@ -60,6 +61,34 @@ What it does not do: it cannot start the compensation cycle of a display's firmw
 
 Requirements: KDE Plasma 6 on Wayland with graphics acceleration, and a systemd user session. It is developed on Plasma 6.8. X11 is not supported.
 
+### From a package
+
+The [latest release](https://github.com/eduardojvieira/plasma-oled-care/releases/latest) has one package for each of these distributions. Download yours and install it:
+
+| Distribution | Command |
+|--------------|---------|
+| Arch Linux | `sudo pacman -U plasma-oled-care-*.pkg.tar.zst` |
+| Fedora | `sudo dnf install ./plasma-oled-care-*.rpm` |
+| Kubuntu 26.04 | `sudo apt install ./plasma-oled-care_*.deb` |
+
+The CI builds each package in a container of its distribution, installs it, checks its files and dependencies, and removes it. That does not prove that it works there: the Fedora and Kubuntu packages have not been run on a real installation yet, and Kubuntu 26.04 has Plasma 6.6, older than the 6.8 that OLED Care is developed on.
+
+Then start it, as your own user:
+
+```bash
+systemctl --user enable --now oledcared
+```
+
+Open **OLED Care** from the application launcher or from System Settings. If it says that the desktop effect is turned off, press **Turn On**.
+
+To remove it, stop the service first, which returns the screen to normal, and then remove the package `plasma-oled-care` with your package manager:
+
+```bash
+systemctl --user disable --now oledcared
+```
+
+### From source
+
 Build dependencies: a C++23 compiler, CMake 3.25, Ninja, extra-cmake-modules, Qt 6.8 (Core, DBus, Gui, Quick), KDE Frameworks 6 (Config, CoreAddons, GlobalAccel, I18n, KCMUtils, Notifications), Wayland, wayland-protocols 1.43, plasma-wayland-protocols and libdrm.
 
 Into your home directory, without root:
@@ -80,7 +109,7 @@ cmake --install build && cmake --install build --component externalmodule
 systemctl --user daemon-reload && systemctl --user enable --now oledcared
 ```
 
-Then open **OLED Care** from the application launcher or from System Settings. If it says that the desktop effect is turned off, press **Turn On**.
+Then open **OLED Care**, as above.
 
 The `externalmodule` component is only for prefixes where Qt does not look for plugins, such as `~/.local`. A package that installs into `/usr` does not need it.
 
@@ -140,6 +169,16 @@ ctest --test-dir build --output-on-failure -j8
 ```
 
 Every test runs in its own sandbox with a nested KWin: none of them touches your session. Code, comments and commits are in English, in the KDE Frameworks style. [CLAUDE.md](CLAUDE.md) lists what is not obvious about KWin and Plasma, in Spanish.
+
+The packaging files are in [`packaging/`](packaging). `tests/packaging/check-package.sh` builds, installs and removes a package, and only runs in the CI containers: it installs software as root.
+
+### Releasing
+
+1. Change the version in `CMakeLists.txt`. The `versions` test then fails and names the five other files that carry it, among them the release list of the metainfo and the changelogs of the RPM and the DEB.
+2. Push to `main` and wait for the CI.
+3. Create the release with its tag: `gh release create vX.Y.Z --generate-notes`.
+
+The tag starts the CI again, and its last job attaches the three packages to the release.
 
 ## Credits and license
 

@@ -306,7 +306,7 @@ El atajo («Pausar o reanudar la protección», componente `plasma-oled-care`, a
 | RN5 | Si KWin se reinicia, el estado se reaplica | `check-daemon-recovery.py` mata y relanza KWin, también con el socket abierto como hace `kwin_wayland_wrapper` |
 | RN6 | Texto nítido a escalas 1, 1.25, 1.5 y 2 | `tests/nested/check-panel.py` y `check-rescale.py` |
 | RN7 | Sin red, sin telemetría y sin root | Revisión y `systemd-analyze --user security` |
-| RN8 | Desinstalar no deja claves ni efectos cargados | `tests/nested/check-install.py` y la prueba de empaquetado de la fase 4 |
+| RN8 | Desinstalar no deja claves ni efectos cargados | `tests/nested/check-install.py` y, para los ficheros de cada paquete, `tests/packaging/check-package.sh` en la CI |
 | RN9 | Interfaz traducible con ki18n; inglés y español desde la 1.0 | Revisión |
 
 ## 8. Fases
@@ -376,9 +376,11 @@ KCM, applet, auditoría (RF6) y notificación de confirmación.
 
 PKGBUILD, RPM y DEB; README con capturas; validación en hardware real.
 
-- [ ] Instalación y desinstalación limpias en Arch, Fedora y Kubuntu.
-- [ ] Probado en al menos un portátil y un monitor externo OLED, y en GPU Intel, AMD y NVIDIA.
+- [x] Instalación y desinstalación limpias en Arch, Fedora y Kubuntu. Lo prueba `tests/packaging/check-package.sh` en la CI: en un contenedor de cada distribución construye el paquete con las herramientas nativas, lo instala, comprueba que lo que ejecuta la unidad existe con todas sus bibliotecas y que están los módulos QML que importa la interfaz, lo desinstala y falla si queda algún fichero. Que al parar el servicio no queden claves en `kwinrc` lo prueba `nested.install`. Falta probarlo en una instalación real de Fedora y de Kubuntu: en el contenedor no hay sesión de Plasma. Kubuntu 26.04 trae Plasma 6.6.7, y todo lo demás se ha comprobado solo en KWin 6.8.4.
+- [ ] Probado en al menos un portátil y un monitor externo OLED, y en GPU Intel, AMD y NVIDIA. Hasta ahora, un solo portátil.
 - [ ] *Direct scanout* verificado en un juego a pantalla completa.
+
+La versión 0.9.0 se publica con los dos últimos criterios abiertos. La 1.0 espera a esos informes de hardware. La versión está escrita a mano en seis ficheros; la prueba `versions` falla si no coinciden.
 
 ### Fase 5. Plugin `sense`
 
@@ -404,7 +406,7 @@ README.md        presentación del proyecto, en inglés
 LICENSE          copia de la GPL, para que GitHub reconozca la licencia
 docs/            SPEC.md, RESEARCH.md; index.html e img/ son la página pública (GitHub Pages), en inglés
 po/              traducciones (Messages.sh extrae los textos)
-data/            panels.json, unidad systemd, iconos
+data/            panels.json, unidad systemd, icono, metainfo de AppStream
 src/effect/      efecto JS (metadata.json, contents/)
 src/daemon/      oledcared
 src/ctl/         oledcarectl
@@ -414,6 +416,7 @@ src/sense/       plugin C++ (opción CMake BUILD_SENSE)
 src/common/      detección, configuración, modelos
 tests/unit/      Qt Test
 tests/nested/    pruebas en KWin virtual
+tests/packaging/ prueba de los paquetes; solo corre en los contenedores de la CI
 packaging/       arch, rpm, deb
 spikes/          solo effect-cpp, prueba de concepto del muestreo; se borra al cerrar la fase 5
 ```

@@ -134,7 +134,7 @@ pre {
     color: var(--fg);
 }
 .after { color: var(--muted); margin-top: 1.4rem; max-width: 60ch; }
-.after a { color: var(--fg); text-underline-offset: 3px; }
+.after a, .lead a { color: var(--fg); text-underline-offset: 3px; }
 
 /* Status */
 .columns { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 72px); margin-top: clamp(32px, 5vw, 56px); }
@@ -275,15 +275,14 @@ footer nav { height: auto; gap: 24px; }
 
 <section id="install">
     <div class="wrap">
-        <h2>Install from source</h2>
-        <p class="lead">Packages are not ready yet. This installs into your home directory, without root. It needs KDE Plasma 6 on Wayland.</p>
-<pre><code>git clone https://github.com/eduardojvieira/plasma-oled-care.git &amp;&amp; cd plasma-oled-care
-cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local" \
-    -DKDE_INSTALL_SYSTEMDUSERUNITDIR=share/systemd/user
-cmake --build build
-cmake --install build &amp;&amp; cmake --install build --component externalmodule
-systemctl --user daemon-reload &amp;&amp; systemctl --user enable --now oledcared</code></pre>
-        <p class="after">Then open OLED Care from the application launcher. Dependencies and removal are in the <a href="https://github.com/eduardojvieira/plasma-oled-care#install">README</a>.</p>
+        <h2>Install</h2>
+        <p class="lead">Download the package for Arch Linux, Fedora or Kubuntu 26.04 from the <a href="https://github.com/eduardojvieira/plasma-oled-care/releases/latest">latest release</a>. It needs KDE Plasma 6 on Wayland.</p>
+<pre><code>sudo pacman -U plasma-oled-care-*.pkg.tar.zst    # Arch Linux
+sudo dnf install ./plasma-oled-care-*.rpm        # Fedora
+sudo apt install ./plasma-oled-care_*.deb        # Kubuntu
+
+systemctl --user enable --now oledcared</code></pre>
+        <p class="after">Then open OLED Care from the application launcher. Building from source and removal are in the <a href="https://github.com/eduardojvieira/plasma-oled-care#install">README</a>.</p>
     </div>
 </section>
 
@@ -299,13 +298,13 @@ systemctl --user daemon-reload &amp;&amp; systemctl --user enable --now oledcare
                     <li>Settings module, tray applet and command line</li>
                     <li>Settings review with undoable fixes</li>
                     <li>English and Spanish</li>
+                    <li>Packages for Arch Linux, Fedora and Kubuntu</li>
                 </ul>
             </div>
             <div>
                 <h3>Still missing</h3>
                 <ul>
-                    <li>Packages for Arch, Fedora and Kubuntu</li>
-                    <li>Tests on external OLED monitors and on other GPUs</li>
+                    <li>Tests on Fedora and Kubuntu, on external OLED monitors and on other GPUs</li>
                     <li>A check of direct scanout in a real game</li>
                     <li>Detection of static regions inside windows</li>
                 </ul>

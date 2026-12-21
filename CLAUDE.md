@@ -53,7 +53,11 @@ cd tests/nested && SCALE=1.5 EFFECT=../../src/effect ./run-nested.sh ./check-pan
 - Las pruebas no usan el systemd de la sesión: ejecutan a mano lo que dice la unidad instalada.
 - Los EDID de prueba no llevan números de serie reales: cámbialos y recalcula las sumas (`tests/unit/edid/README.md`).
 - `check-idle.py` necesita las cabeceras de KWin para compilar el contador; sin ellas se omite.
-- La CI (`.github/workflows/ci.yml`) no tiene GPU: KWin usa llvmpipe y las pruebas corren igual.
+- La CI (`.github/workflows/ci.yml`) corre en Docker, sin GPU: KWin usa llvmpipe y necesita `/dev/udmabuf` (`options: --device`). Compila y prueba como el usuario `tester`: como root fallan las pruebas que quitan el permiso de escritura a un fichero.
+- Docker no deja a `bwrap` crear espacios de nombres: en la CI se omiten las 17 pruebas que lo usan (las de `plasmashell` real, `nested.effect.activities` y `nested.daemon-shortcut.keys`). Esas solo corren en local.
+- `tests/packaging/check-package.sh <arch|fedora|ubuntu>` construye, instala, comprueba y desinstala el paquete de `packaging/`. Instala software como root: **solo corre en los contenedores de la CI** y se niega fuera de ella.
+- La versión está escrita en `CMakeLists.txt` y en cinco ficheros más. Si no coinciden, la prueba `versions` dice cuáles.
+- Un nombre de icono propio no puede empezar como uno del tema: para `plasma-oled-care`, KDE prueba `plasma-oled` y `plasma` en el tema en uso antes de mirar en `hicolor`, y Breeze tiene `plasma`. Compruébalo con `kiconfinder6`.
 - `accessibility.py` lee la interfaz por AT-SPI. Fija el bus de accesibilidad de la caja y se niega a correr con `DISPLAY` o con otro bus: **nunca lo relajes**, manejaría tus programas reales. La caja no tiene systemd: `a11y.Registry()` arranca `at-spi2-registryd`. Los programas Qt solo publican su árbol con `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`.
 - `nested.ui.orca` corre Orca en la caja y lee lo que diría en su registro (`--debug-file`). Orca arranca `speech-dispatcher` por su cuenta: la prueba lo impide con `DisableAutoSpawn` en el `speechd.conf` de la caja. **No lo quites**: hablaría por los altavoces.
 - Las ventanas de la interfaz necesitan `ui.DESKTOP` (`XDG_CURRENT_DESKTOP=KDE`…): sin eso Qt no carga el tema de KDE y pierde colores, fuentes y estilo.
@@ -99,6 +103,8 @@ Comprobado en KWin 6.8.4. Los detalles están en RESEARCH.md.
 - Sin `/dev/dri/renderD*`, el backend virtual compone con llvmpipe y **no carga el efecto JS** salvo con `KWIN_EFFECTS_FORCE_ANIMATIONS=1`. Tampoco carga `blur`, salvo que se pida con `loadEffect`.
 - Con GPU, el backend virtual no admite `KWIN_COMPOSE=Q`: anuncia que sale y se queda colgado. Para simular una máquina sin GPU, oculta `/dev/dri` con `bwrap --dev-bind / / --tmpfs /dev/dri`.
 - `kwin_wayland` tiene `cap_sys_nice`: su `/proc/PID/environ` no se puede leer. Reconócelo por sus argumentos.
+- En un contenedor sin `CAP_SYS_NICE` (Docker, por defecto), `kwin_wayland` ni siquiera arranca: «Operation not permitted». La CI le quita la capacidad con `setcap -r`.
+- Sin GPU, KWin 6.8 solo compone por software si puede abrir `/dev/udmabuf`. Con un `/dev` mínimo, como el de Docker, sale con «Found no render device!». Para reproducirlo: `bwrap --bind / / --dev /dev --proc /proc ./run-nested.sh ./check-isolation.py`.
 
 ## Lo que no es obvio de Plasma
 
