@@ -50,6 +50,9 @@ arch)
     ;;
 fedora)
     dnf -y install rpm-build 'dnf-command(builddep)' git-core appstream desktop-file-utils
+    # The container image carries systemd-standalone-tmpfiles in place of systemd, and the two conflict. A real Fedora has
+    # systemd, which Plasma needs.
+    dnf -y install --allowerasing systemd
     dnf -y builddep packaging/rpm/$name.spec
     tarball "$work"
     rpmbuild -bb --define "_sourcedir $work" --define "_rpmdir $work/rpms" packaging/rpm/$name.spec

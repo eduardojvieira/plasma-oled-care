@@ -6,6 +6,9 @@
 override_dh_auto_configure:
 	dh_auto_configure -- -DBUILD_TESTING=OFF
 
+# The tests need a nested KWin: they run in the CI, not while packaging.
+override_dh_auto_test:
+
 # As with the other packages, each user decides to start it: systemctl --user enable --now oledcared
 override_dh_installsystemduser:
 	dh_installsystemduser --no-enable
