@@ -92,8 +92,8 @@ arch)
     ;;
 fedora)
     # The container image carries systemd-standalone-tmpfiles in place of systemd, and the two conflict. A real Fedora
-    # has systemd, which Plasma needs. The image also lacks find and diff, which this script uses.
-    prepare() { dnf -y install --allowerasing systemd findutils diffutils; }
+    # has systemd, which Plasma needs. findutils, because this script uses find.
+    prepare() { dnf -y install --allowerasing systemd findutils; }
     tools() { dnf -y install appstream desktop-file-utils kf6-kiconthemes; }
     install_package() { dnf -y install "$package"; }
     remove_package() { rpm --erase "$name"; }
@@ -204,9 +204,10 @@ install_package
 list_package > "$work/files"
 remove_package
 snapshot > "$work/after"
-if ! diff "$work/before" "$work/after"; then
-    fail "removing the package does not leave the system as it was: see the differences above"
-fi
+# comm and not diff: the containers of Arch and Fedora have no diff.
+changed=$(comm -3 "$work/before" "$work/after")
+[ -z "$changed" ] || fail "installing and removing the package again changes the system. Gone, and indented, new:
+$changed"
 
 # That comparison cannot see what every removal leaves, because the first one left it too. So nothing that the package
 # installed may still be there, and nothing with its name.
