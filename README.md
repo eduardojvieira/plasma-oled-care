@@ -81,7 +81,7 @@ systemctl --user enable --now oledcared
 
 Open **OLED Care** from the application launcher or from System Settings. If it says that the desktop effect is turned off, press **Turn On**.
 
-To remove it, stop the service first, which returns the screen to normal, and then remove the package `plasma-oled-care` with your package manager:
+To remove it, stop the service first, which returns the screen to normal, and then remove the package `plasma-oled-care` with your package manager. On Kubuntu, use `sudo apt purge plasma-oled-care`: that is the removal the CI checks.
 
 ```bash
 systemctl --user disable --now oledcared
