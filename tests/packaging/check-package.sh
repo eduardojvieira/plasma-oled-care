@@ -36,7 +36,7 @@ tarball() {
 
 case $distro in
 arch)
-    pacman -Syu --noconfirm --needed base-devel git appstream desktop-file-utils
+    pacman -Syu --noconfirm --needed base-devel git appstream desktop-file-utils kiconthemes
     # makepkg refuses to run as root, and installs what the PKGBUILD asks for with sudo.
     useradd --create-home builder
     echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
@@ -49,7 +49,7 @@ arch)
     remove_package() { pacman -R --noconfirm "$name"; }
     ;;
 fedora)
-    dnf -y install rpm-build 'dnf-command(builddep)' git-core appstream desktop-file-utils
+    dnf -y install rpm-build 'dnf-command(builddep)' git-core appstream desktop-file-utils kf6-kiconthemes
     # The container image carries systemd-standalone-tmpfiles in place of systemd, and the two conflict. A real Fedora has
     # systemd, which Plasma needs.
     dnf -y install --allowerasing systemd
@@ -63,7 +63,8 @@ fedora)
 ubuntu)
     export DEBIAN_FRONTEND=noninteractive
     apt-get update
-    apt-get install -y --no-install-recommends build-essential devscripts equivs git appstream desktop-file-utils
+    apt-get install -y --no-install-recommends build-essential devscripts equivs git appstream desktop-file-utils \
+        libkf6iconthemes-bin
     # dpkg-buildpackage wants debian/ at the root and leaves the package in the directory above.
     git archive --prefix="$name/" HEAD | tar -x -C "$work"
     cp -r packaging/deb/debian "$work/$name/"
@@ -125,10 +126,17 @@ check_installed() {
     done
 
     for file in /usr/share/kwin/effects/oledcare/metadata.json /usr/share/kwin/effects/oledcare/contents/code/main.js \
-        /usr/share/plasma/plasmoids/org.plasmaoledcare.applet/metadata.json /usr/share/knotifications6/oledcared.notifyrc \
-        /usr/share/icons/hicolor/scalable/apps/plasma-oled-care.svg; do
+        /usr/share/plasma/plasmoids/org.plasmaoledcare.applet/metadata.json /usr/share/knotifications6/oledcared.notifyrc; do
         [ -f "$file" ] || fail "$file is not installed"
     done
+
+    # The launcher and the notifications show our icon. KDE looks for a name in the icon theme in use first, also
+    # without its last words: "plasma-oled-care" showed the logo of Plasma, because Breeze has a "plasma" icon.
+    icon=org.plasmaoledcare.oledcare
+    found=$(QT_QPA_PLATFORM=offscreen kiconfinder6 "$icon") || fail "KDE finds no icon called $icon"
+    [ "$found" = "/usr/share/icons/hicolor/scalable/apps/$icon.svg" ] || fail "the icon $icon is $found, not ours"
+    grep -qx "Icon=$icon" /usr/share/applications/kcm_oledcare.desktop || fail "the launcher entry does not use the icon $icon"
+    grep -qx "IconName=$icon" /usr/share/knotifications6/oledcared.notifyrc || fail "the notifications do not use the icon $icon"
     desktop-file-validate /usr/share/applications/kcm_oledcare.desktop || fail "the desktop file is not valid"
     appstreamcli validate --no-net /usr/share/metainfo/org.plasmaoledcare.oledcare.metainfo.xml || fail "the metainfo is not valid"
 

@@ -2,7 +2,7 @@
     "KPlugin": {
         "Description": "Reduce the uneven wear of OLED displays",
         "Description[es]": "Reducir el desgaste desigual de las pantallas OLED",
-        "Icon": "plasma-oled-care",
+        "Icon": "org.plasmaoledcare.oledcare",
         "Name": "OLED Care",
         "Name[es]": "Protección OLED"
     },

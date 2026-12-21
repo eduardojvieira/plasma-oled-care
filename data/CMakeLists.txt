@@ -20,5 +20,7 @@ install(CODE "
 " COMPONENT daemon)
 
 # The icon of the settings module and of the notifications, and what software centers show about the program.
-install(FILES plasma-oled-care.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps COMPONENT daemon)
+# Named as the component, not as the project: for "plasma-oled-care", KDE first tries "plasma-oled" and "plasma" in the
+# icon theme in use, and Breeze has a "plasma" icon, so its logo would show instead of this one.
+install(FILES org.plasmaoledcare.oledcare.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps COMPONENT daemon)
 install(FILES org.plasmaoledcare.oledcare.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR} COMPONENT daemon)

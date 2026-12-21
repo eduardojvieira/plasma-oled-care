@@ -31,7 +31,7 @@
     <p>It needs no root and uses no network.</p>
     <p xml:lang="es">No necesita permisos de administrador ni usa la red.</p>
   </description>
-  <icon type="stock">plasma-oled-care</icon>
+  <icon type="stock">org.plasmaoledcare.oledcare</icon>
   <url type="homepage">https://eduardojvieira.github.io/plasma-oled-care/</url>
   <url type="bugtracker">https://github.com/eduardojvieira/plasma-oled-care/issues</url>
   <url type="vcs-browser">https://github.com/eduardojvieira/plasma-oled-care</url>

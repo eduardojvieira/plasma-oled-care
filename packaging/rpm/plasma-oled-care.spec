@@ -76,7 +76,7 @@ systemctl --user enable --now oledcared
 %{_userunitdir}/oledcared.service
 %{_qt6_plugindir}/plasma/kcms/systemsettings/kcm_oledcare.so
 %{_datadir}/applications/kcm_oledcare.desktop
-%{_datadir}/icons/hicolor/scalable/apps/plasma-oled-care.svg
+%{_datadir}/icons/hicolor/scalable/apps/org.plasmaoledcare.oledcare.svg
 %{_datadir}/knotifications6/oledcared.notifyrc
 %{_datadir}/kwin/effects/oledcare/
 %{_datadir}/plasma/plasmoids/org.plasmaoledcare.applet/

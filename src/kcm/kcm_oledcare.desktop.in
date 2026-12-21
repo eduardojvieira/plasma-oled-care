@@ -5,7 +5,7 @@
 [Desktop Entry]
 Type=Application
 Exec=kcmshell6 "@plugin@"
-Icon=plasma-oled-care
+Icon=org.plasmaoledcare.oledcare
 Name=OLED Care
 Name[es]=Protección OLED
 Comment=Reduce the uneven wear of OLED displays
