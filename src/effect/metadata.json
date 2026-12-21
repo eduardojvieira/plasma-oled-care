@@ -9,7 +9,7 @@
         "Id": "oledcare",
         "License": "GPL-2.0-or-later",
         "Name": "OLED Care",
-        "Version": "0.0.1"
+        "Version": "0.9.0"
     },
     "X-KDE-Ordering": 90,
     "X-Plasma-API": "javascript"

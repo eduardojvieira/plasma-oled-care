@@ -3,7 +3,7 @@
 
 cmake_minimum_required(VERSION 3.25)
 
-project(plasma-oled-care VERSION 0.0.1 LANGUAGES C CXX)
+project(plasma-oled-care VERSION 0.9.0 LANGUAGES C CXX)
 
 # Provisional floors. Only Qt 6.12, KF 6.33 and Plasma 6.8.4 are verified; CI must confirm Plasma 6.6 (SPEC D8).
 set(QT_MIN_VERSION "6.8.0")

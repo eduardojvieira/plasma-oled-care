@@ -18,3 +18,7 @@ install(CODE "
     configure_file(\"${CMAKE_CURRENT_SOURCE_DIR}/oledcared.service.in\" \"\$ENV{DESTDIR}\${unit}\" @ONLY)
     list(APPEND CMAKE_INSTALL_MANIFEST_FILES \"\${unit}\")
 " COMPONENT daemon)
+
+# The icon of the settings module and of the notifications, and what software centers show about the program.
+install(FILES plasma-oled-care.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps COMPONENT daemon)
+install(FILES org.plasmaoledcare.oledcare.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR} COMPONENT daemon)

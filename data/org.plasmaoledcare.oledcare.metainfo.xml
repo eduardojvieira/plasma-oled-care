@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
+    SPDX-License-Identifier: CC-BY-4.0
+-->
+<component type="addon">
+  <id>org.plasmaoledcare.oledcare</id>
+  <extends>org.kde.systemsettings</extends>
+  <extends>org.kde.plasmashell</extends>
+  <metadata_license>CC-BY-4.0</metadata_license>
+  <project_license>GPL-2.0-or-later</project_license>
+  <name>OLED Care</name>
+  <name xml:lang="es">Protección OLED</name>
+  <summary>Burn-in protection for OLED displays</summary>
+  <summary xml:lang="es">Protección contra el quemado de las pantallas OLED</summary>
+  <description>
+    <p>OLED Care delays burn-in on OLED displays in KDE Plasma 6 on Wayland. It dims and slightly moves the taskbar and the other panels, which show the same picture all day, and dims the screen further when nobody is using the computer.</p>
+    <p xml:lang="es">Protección OLED retrasa el quemado de las pantallas OLED en KDE Plasma 6 con Wayland. Atenúa y mueve un poco la barra de tareas y los demás paneles, que muestran lo mismo todo el día, y atenúa más la pantalla cuando nadie usa el equipo.</p>
+    <ul>
+      <li>Dims the panels and restores them under the pointer</li>
+      <li xml:lang="es">Atenúa los paneles y los restaura bajo el puntero</li>
+      <li>Moves them by a few pixels every few minutes</li>
+      <li xml:lang="es">Los mueve unos píxeles cada pocos minutos</li>
+      <li>Can dim the windows that are not in use</li>
+      <li xml:lang="es">Puede atenuar las ventanas que no se están usando</li>
+      <li>Reviews other settings that wear the display, and can undo every change it makes</li>
+      <li xml:lang="es">Revisa otros ajustes que desgastan la pantalla, y puede deshacer cada cambio que hace</li>
+      <li>Protects only the displays that are OLED, and can be paused from the system tray</li>
+      <li xml:lang="es">Protege solo las pantallas que son OLED, y se puede pausar desde la bandeja del sistema</li>
+    </ul>
+    <p>It needs no root and uses no network.</p>
+    <p xml:lang="es">No necesita permisos de administrador ni usa la red.</p>
+  </description>
+  <icon type="stock">plasma-oled-care</icon>
+  <url type="homepage">https://eduardojvieira.github.io/plasma-oled-care/</url>
+  <url type="bugtracker">https://github.com/eduardojvieira/plasma-oled-care/issues</url>
+  <url type="vcs-browser">https://github.com/eduardojvieira/plasma-oled-care</url>
+  <developer id="io.github.eduardojvieira">
+    <name>eduardojvieira</name>
+  </developer>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The settings module</caption>
+      <caption xml:lang="es">El módulo de preferencias</caption>
+      <image>https://eduardojvieira.github.io/plasma-oled-care/img/kcm-breeze-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The review of other settings</caption>
+      <caption xml:lang="es">La revisión de otros ajustes</caption>
+      <image>https://eduardojvieira.github.io/plasma-oled-care/img/audit-breeze-dark.png</image>
+    </screenshot>
+  </screenshots>
+  <provides>
+    <binary>oledcarectl</binary>
+    <dbus type="user">org.plasmaoledcare.Daemon</dbus>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.9.0" date="2026-12-21">
+      <url type="details">https://github.com/eduardojvieira/plasma-oled-care/releases/tag/v0.9.0</url>
+      <description>
+        <p>First public release. It runs every day on one laptop; other hardware has not been tested yet.</p>
+        <p xml:lang="es">Primera versión pública. Funciona a diario en un portátil; aún no se ha probado en otro hardware.</p>
+      </description>
+    </release>
+  </releases>
+</component>
