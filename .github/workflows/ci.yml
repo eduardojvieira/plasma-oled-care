@@ -33,6 +33,9 @@ jobs:
           sed -i 's/^#es_ES.UTF-8/es_ES.UTF-8/' /etc/locale.gen && locale-gen
           # The image ships no machine id, and D-Bus needs one.
           dbus-uuidgen --ensure=/etc/machine-id
+          # kwin_wayland carries cap_sys_nice, which Docker does not grant: without this, running it fails with
+          # "Operation not permitted". The tests do not need the capability.
+          setcap -r "$(command -v kwin_wayland)"
 
       - uses: actions/checkout@v4
 
