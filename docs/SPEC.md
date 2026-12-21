@@ -400,7 +400,9 @@ CLAUDE.md
 REUSE.toml       licencia de los ficheros sin cabecera SPDX (JSON, Markdown)
 LICENSES/        GPL-2.0-or-later, y CC-BY-4.0 para los EDID de prueba
 .github/         CI
-docs/            SPEC.md, RESEARCH.md
+README.md        presentación del proyecto, en inglés
+LICENSE          copia de la GPL, para que GitHub reconozca la licencia
+docs/            SPEC.md, RESEARCH.md; index.html e img/ son la página pública (GitHub Pages), en inglés
 po/              traducciones (Messages.sh extrae los textos)
 data/            panels.json, unidad systemd, iconos
 src/effect/      efecto JS (metadata.json, contents/)

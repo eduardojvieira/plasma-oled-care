@@ -115,7 +115,8 @@ Comprobado en Plasma 6.8.4.
 
 ## Convenciones
 
-- Código, comentarios, commits y cadenas base en inglés; traducción al español con ki18n. La documentación de `docs/` va en español.
+- Código, comentarios, commits y cadenas base en inglés; traducción al español con ki18n. La documentación de `docs/` va en español, salvo `README.md` y la página pública (`docs/index.html`, `docs/img/`), en inglés.
+- Las capturas de `docs/img/` salen de `tests/nested/capture-ui.py` (Breeze Dark y Ryoku Neon, `LANGUAGE=en`): si cambia un texto de la interfaz, repítelas en lugar de editarlas.
 - Estilo de KDE Frameworks (`clang-format` de ECM). Cabeceras SPDX con `GPL-2.0-or-later`.
 - La lógica va en el daemon. El efecto JS solo aplica parámetros y reacciona a ratón, foco y pantalla completa.
 - Nada específico de un fabricante en el código: va en `data/panels.json`.

@@ -23,3 +23,11 @@ path = ["tests/unit/edid/oled-undeclared-atna60yv02.bin"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>"
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# The project page. The screenshots come from tests/nested/capture-ui.py; mark.png, favicon.png, social.png
+# and burn-in-illustration.jpg were generated with an image model.
+[[annotations]]
+path = ["docs/img/**", "docs/.nojekyll"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
