@@ -152,7 +152,8 @@ check_installed() {
     *) fail "System Settings does not look for modules in $module" ;;
     esac
     for binary in "$daemon" "$control" "$module"; do
-        if ldd "$binary" | grep 'not found'; then
+        libraries=$(ldd "$binary") || fail "ldd cannot read $binary"
+        if grep 'not found' <<< "$libraries"; then
             lacks "$binary lacks a library"
         fi
     done
@@ -162,8 +163,10 @@ check_installed() {
         command -v "$program" > /dev/null || lacks "$program is not installed"
     done
 
-    # Every QML module that the interface imports.
-    for module in $(grep -rhoE '^import [A-Za-z][A-Za-z0-9.]*' src/kcm/ui src/applet/package | sort -u | cut -d' ' -f2 | tr . /); do
+    # Every QML module that the interface imports. Without a list, the loop would check nothing and pass.
+    imports=$(grep -rhoE '^import [A-Za-z][A-Za-z0-9.]*' src/kcm/ui src/applet/package | sort -u | cut -d' ' -f2 | tr . /) ||
+        fail "cannot list the QML modules that src/kcm/ui and src/applet/package import"
+    for module in $imports; do
         [ -n "$(find /usr/lib /usr/lib64 -path "*/qt6/qml/$module/qmldir" 2> /dev/null || true)" ] ||
             lacks "the QML module $module is not installed"
     done
@@ -198,7 +201,8 @@ tools
 check_metadata
 remove_package
 
-# The dependencies stay. From here, installing and removing the package has to leave /usr and /etc as they are now.
+# The dependencies stay. From here, installing and removing the package has to leave the same paths in /usr and /etc.
+# Only the paths are compared, not what the files contain.
 snapshot > "$work/before"
 install_package
 list_package > "$work/files"
@@ -221,4 +225,4 @@ done < "$work/files"
 left=$(grep -iE 'oled-?care' "$work/after" || true)
 [ -z "$left" ] || fail "removing the package leaves: $left"
 
-echo "PASS: $(basename "$package") brings what it needs, and its removal leaves none of its files and the same /usr and /etc"
+echo "PASS: $(basename "$package") brings what it needs, and its removal leaves none of its files and the same paths in /usr and /etc"

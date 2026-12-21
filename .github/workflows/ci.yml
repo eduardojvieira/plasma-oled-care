@@ -161,7 +161,8 @@ jobs:
 
   # The package is installed in a new container, which has neither Plasma nor the tools of the build: what the package
   # needs is there only if it asks for it. Then it is removed, and nothing of it may be left. The script says what it
-  # checks.
+  # checks. The matrix and the step that installs git are those of the job above and change with them: with another
+  # image, the package would be installed on a release that did not build it.
   install:
     name: Install and remove on ${{ matrix.name }}
     needs: package
@@ -221,9 +222,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # A tag that does not match the version of CMakeLists.txt would put packages of another version in its release.
+          # Each name has the version between a - or a _ and the - of the package release: v0.9 is not 0.9.0.
           for package in packages/*; do
             case $package in
-              *"${GITHUB_REF_NAME#v}"*) ;;
+              *[-_]"${GITHUB_REF_NAME#v}"-*) ;;
               *) echo "::error::$package is not of the version of the tag $GITHUB_REF_NAME"; exit 1 ;;
             esac
           done

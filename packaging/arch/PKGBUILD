@@ -3,7 +3,7 @@
 # Maintainer: eduardojvieira <11748124+eduardojvieira@users.noreply.github.com>
 #
 # makepkg downloads the tarball of the release. To package a checkout instead, put its tarball here first:
-#   git archive --prefix=plasma-oled-care-0.9.0/ -o packaging/arch/plasma-oled-care-0.9.0.tar.gz HEAD
+#   git archive --prefix=plasma-oled-care-<pkgver>/ -o packaging/arch/plasma-oled-care-<pkgver>.tar.gz HEAD
 
 pkgname=plasma-oled-care
 pkgver=0.9.0
