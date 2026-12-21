@@ -119,8 +119,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: fsfe/reuse-action@v5
 
-  # Phase 4 and RN8: each package is built with the tools of its distribution, installed, checked and removed,
-  # and nothing may be left. The script says what it checks.
+  # Phase 4 and RN8: each package is built with the tools of its distribution. The next job installs it.
   package:
     name: Package for ${{ matrix.name }}
     runs-on: ubuntu-latest
@@ -151,7 +150,7 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      - name: Build, install, check and remove the package
+      - name: Build the package
         run: tests/packaging/check-package.sh ${{ matrix.distro }}
 
       - uses: actions/upload-artifact@v4
@@ -160,11 +159,52 @@ jobs:
           path: packages/*
           if-no-files-found: error
 
+  # The package is installed in a new container, which has neither Plasma nor the tools of the build: what the package
+  # needs is there only if it asks for it. Then it is removed, and nothing of it may be left. The script says what it
+  # checks.
+  install:
+    name: Install and remove on ${{ matrix.name }}
+    needs: package
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: arch
+            name: Arch Linux
+            image: archlinux:latest
+          - distro: fedora
+            name: Fedora
+            image: fedora:latest
+          - distro: ubuntu
+            name: Kubuntu 26.04
+            image: ubuntu:26.04
+    steps:
+      - name: Install git
+        run: |
+          case ${{ matrix.distro }} in
+            arch) pacman -Syu --noconfirm --needed git ;;
+            fedora) dnf -y install git-core ;;
+            ubuntu) apt-get update && apt-get install -y --no-install-recommends git ca-certificates ;;
+          esac
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-${{ matrix.distro }}
+          path: packages
+
+      - name: Install, check and remove the package
+        run: tests/packaging/check-package.sh ${{ matrix.distro }} packages/*
+
   # A tag v* brings the three packages to its release, which has to exist already: see "Releasing" in the README.
   release:
     name: Attach the packages to the release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, package, reuse]
+    needs: [build, package, install, reuse]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -179,4 +219,12 @@ jobs:
       - name: Upload them
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" --clobber
+        run: |
+          # A tag that does not match the version of CMakeLists.txt would put packages of another version in its release.
+          for package in packages/*; do
+            case $package in
+              *"${GITHUB_REF_NAME#v}"*) ;;
+              *) echo "::error::$package is not of the version of the tag $GITHUB_REF_NAME"; exit 1 ;;
+            esac
+          done
+          gh release upload "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" --clobber
