@@ -33,7 +33,7 @@ Project page: <https://eduardojvieira.github.io/plasma-oled-care/>
 | Settings module, tray applet, command line | Direct scanout in a real full-screen game is not verified yet |
 | Settings review with undoable fixes | Detection of static regions inside windows (planned) |
 | Keyboard and screen reader use, English and Spanish | |
-| Packages for Arch Linux, Fedora and Kubuntu | Nobody has run the Fedora and Kubuntu packages on a real installation yet |
+| Packages for Arch Linux, Fedora and Kubuntu | Nobody has installed a package on a real machine yet, only in the containers of the CI |
 
 If you have an OLED display and Plasma 6, the most useful thing you can do is [try it and report](#help-wanted).
 
@@ -71,7 +71,7 @@ The [latest release](https://github.com/eduardojvieira/plasma-oled-care/releases
 | Fedora | `sudo dnf install ./plasma-oled-care-*.rpm` |
 | Kubuntu 26.04 | `sudo apt install ./plasma-oled-care_*.deb` |
 
-The CI builds each package in a container of its distribution, installs it, checks its files and dependencies, and removes it. That does not prove that it works there: the Fedora and Kubuntu packages have not been run on a real installation yet, and Kubuntu 26.04 has Plasma 6.6, older than the 6.8 that OLED Care is developed on.
+The CI builds each package in a container of its distribution and installs it in a new one, without Plasma and without the build tools. There it checks that the libraries, the programs and the QML modules it needs came with it, removes it, and fails if any of its files is left. That does not prove that it works: a container has no Plasma session, and nobody has installed a package on a real machine yet. Kubuntu 26.04 has Plasma 6.6, older than the 6.8 that OLED Care is developed on.
 
 Then start it, as your own user:
 
@@ -170,7 +170,7 @@ ctest --test-dir build --output-on-failure -j8
 
 Every test runs in its own sandbox with a nested KWin: none of them touches your session. Code, comments and commits are in English, in the KDE Frameworks style. [CLAUDE.md](CLAUDE.md) lists what is not obvious about KWin and Plasma, in Spanish.
 
-The packaging files are in [`packaging/`](packaging). `tests/packaging/check-package.sh` builds, installs and removes a package, and only runs in the CI containers: it installs software as root.
+The packaging files are in [`packaging/`](packaging). `tests/packaging/check-package.sh` builds a package and, given one, installs, checks and removes it. It only runs in the CI containers: it installs software as root.
 
 ### Releasing
 
