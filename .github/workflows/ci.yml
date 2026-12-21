@@ -108,8 +108,8 @@ jobs:
 
       - name: Check formatting
         run: |
-          cmake --build build --target clang-format
-          git diff --exit-code
+          $AS_TESTER cmake --build build --target clang-format
+          $AS_TESTER git diff --exit-code
 
   reuse:
     name: REUSE compliance
