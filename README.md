@@ -59,7 +59,11 @@ What it does not do: it cannot start the compensation cycle of a display's firmw
 
 ### A theme for OLED
 
-A black pixel on an OLED display is switched off, so a color scheme with pure black backgrounds leaves most of the screen unlit. The recommended one is [Ryoku Neon](https://github.com/eduardojvieira/plasma-ryoku-neon-theme), the theme in the first screenshot: a color scheme, a window decoration and a Konsole color scheme for Plasma 6.
+A black pixel on an OLED display is switched off, so a color scheme with pure black backgrounds leaves most of the screen unlit. The recommended one is [Ryoku Neon](https://github.com/eduardojvieira/plasma-ryoku-neon-theme), the theme in the first screenshot: a color scheme, a window decoration, a Konsole color scheme and a wallpaper for Plasma 6.
+
+<p align="center">
+  <a href="https://github.com/eduardojvieira/plasma-ryoku-neon-theme"><img src="https://raw.githubusercontent.com/eduardojvieira/plasma-ryoku-neon-theme/main/screenshots/windows.png" alt="A Plasma desktop with Ryoku Neon: the file manager, System Settings and a terminal in black windows with pink and cyan accents" width="80%"></a>
+</p>
 
 The settings review proposes a dark color scheme when yours is light, from those that are installed. It does not install one.
 
