@@ -19,7 +19,7 @@ It works with any brand of display and any GPU. It needs no root, uses no networ
   <img src="docs/img/kcm-breeze-dark.png" alt="The same settings window with Breeze Dark" width="46%">
 </p>
 
-The settings follow your color scheme. Left: Ryoku Neon. Right: Breeze Dark.
+The settings follow your color scheme. Left: [Ryoku Neon](https://github.com/eduardojvieira/plasma-ryoku-neon-theme). Right: Breeze Dark.
 
 Project page: <https://eduardojvieira.github.io/plasma-oled-care/>
 
@@ -56,6 +56,12 @@ What it does not do: it cannot start the compensation cycle of a display's firmw
 <p align="center">
   <img src="docs/img/audit-breeze-dark.png" alt="The settings review, with one proposed change, one applied change that can be undone, and two pieces of advice" width="70%">
 </p>
+
+### A theme for OLED
+
+A black pixel on an OLED display is switched off, so a color scheme with pure black backgrounds leaves most of the screen unlit. The recommended one is [Ryoku Neon](https://github.com/eduardojvieira/plasma-ryoku-neon-theme), the theme in the first screenshot: a color scheme, a window decoration and a Konsole color scheme for Plasma 6.
+
+The settings review proposes a dark color scheme when yours is light, from those that are installed. It does not install one.
 
 ## Install
 
